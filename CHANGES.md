@@ -1,3 +1,9 @@
+## 1.2.0
+- Faster opening: Home shows your last feed instantly (and offline), startup work moved off the main thread, one settings read, bundled startup profiles.
+- Smoother scrolling: list thumbnails use card-sized images instead of the largest ones; progress bars no longer redraw every 5 seconds while a video plays.
+- Watch history is trimmed to the newest 5000 videos so it stays fast.
+- Crash fixes: share sheet taps while loading, audio tracks with missing files, duplicate list entries (search, history, error log), clearer errors when a file can't be opened.
+
 # Youtubly — Phase 11.1 (Convert to MP4)
 
 - Editor shows "This file is WEBM · Convert to MP4" when the open file isn't already MP4 (audio: "Convert to M4A" when it isn't M4A). One tap queues a whole-file conversion (H.264/AAC MP4 or AAC M4A), ignoring any trim, cuts or size settings. The job list shows "Convert to MP4 · 3:20".

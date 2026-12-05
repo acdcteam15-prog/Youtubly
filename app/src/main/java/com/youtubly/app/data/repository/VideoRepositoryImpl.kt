@@ -18,6 +18,8 @@ import com.youtubly.app.domain.repository.VideoRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
 class VideoRepositoryImpl @Inject constructor(
@@ -50,6 +52,8 @@ class VideoRepositoryImpl @Inject constructor(
                 watchedAt = System.currentTimeMillis()
             )
         )
+        // Only now and then (new videos only): keep the newest 5000 so lists and progress stay fast.
+        if (existing == null && kotlin.random.Random.nextInt(20) == 0) runCatching { watchHistoryDao.pruneTo(5_000) }
     }
 
     override fun observeHistory(): Flow<List<Video>> =
@@ -120,6 +124,8 @@ class VideoRepositoryImpl @Inject constructor(
     override fun observeProgress(): Flow<Map<String, Float>> =
         watchHistoryDao.observeProgress().map { rows ->
             rows.filter { it.durationSec > 0 }
-                .associate { it.videoId to (it.lastPositionMs / 1000f / it.durationSec).coerceIn(0f, 1f) }
-        }
+                // Rounded to 1%: the position is saved every few seconds while playing, and without
+                // rounding every save re-drew every progress bar in the app.
+                .associate { it.videoId to (kotlin.math.round((it.lastPositionMs / 10f / it.durationSec)) / 100f).coerceIn(0f, 1f) }
+        }.distinctUntilChanged().flowOn(kotlinx.coroutines.Dispatchers.Default)
 }

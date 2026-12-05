@@ -143,7 +143,7 @@ class ChannelExtractorService @Inject constructor(
     private fun PlaylistInfoItem.toChannelPlaylist() = ChannelPlaylist(
         url = url,
         title = name,
-        thumbnailUrl = thumbnails.maxByOrNull { it.height }?.url,
+        thumbnailUrl = com.youtubly.app.data.remote.newpipe.cardThumbnail(thumbnails),
         videoCount = streamCount,
         uploaderName = uploaderName
     )

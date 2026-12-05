@@ -43,6 +43,10 @@ interface WatchHistoryDao {
     @Query("DELETE FROM watch_history WHERE videoId = :videoId")
     suspend fun delete(videoId: String)
 
+    /** Keeps history from growing forever: only the newest [keep] videos stay. */
+    @Query("DELETE FROM watch_history WHERE videoId NOT IN (SELECT videoId FROM watch_history ORDER BY watchedAt DESC LIMIT :keep)")
+    suspend fun pruneTo(keep: Int)
+
     /** Position update that leaves watchedAt alone (used while history is paused). */
     @Query("UPDATE watch_history SET lastPositionMs = :positionMs WHERE videoId = :videoId")
     suspend fun updatePositionOnly(videoId: String, positionMs: Long)
