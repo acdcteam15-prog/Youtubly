@@ -119,6 +119,12 @@ jobs:
           done
           ls -la dist
 
+      # Lets a crash report from the phone (Settings > Diagnostics) be read as real class and method names.
+      - name: Keep the R8 mapping
+        run: |
+          MAP=$(ls app/build/outputs/mapping/release/mapping.txt 2>/dev/null | head -1 || true)
+          if [ -n "$MAP" ]; then cp "$MAP" "dist/mapping-build${{ steps.pack.outputs.code }}.txt"; else echo "::warning::no mapping.txt found"; fi
+
       - name: Verify the APK is signed with the release key
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
@@ -152,4 +158,5 @@ jobs:
             dist/${{ steps.pack.outputs.name }}
             dist/${{ steps.pack.outputs.name }}.sha256
             dist/*.ytpatch
+            dist/mapping-*.txt
           make_latest: true

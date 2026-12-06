@@ -382,6 +382,11 @@ class MainActivity : ComponentActivity() {
             // (or pause, per the "Keep audio when screen is off" setting).
             !tryEnterPip() -> playerController.onAppBackgrounded(keepAudio = backgroundAudio)
         }
+        // The widgets no longer wake the app every 30 minutes, so redraw them here, while the app is already running.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            com.youtubly.app.widget.YoutublyWidget.refresh(applicationContext)
+            com.youtubly.app.widget.PlaylistsWidget.refresh(applicationContext)
+        }
         super.onStop()
     }
 

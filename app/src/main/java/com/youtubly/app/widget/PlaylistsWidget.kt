@@ -51,8 +51,14 @@ private val Accent = ColorProvider(com.youtubly.app.presentation.theme.Ember)
 /** Home-screen widget: your playlists (not the finished ones); tap one to open it in the app. */
 class PlaylistsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repo = EntryPointAccessors.fromApplication(context.applicationContext, PlaylistsWidgetEntryPoint::class.java).playlistRepository()
-        val lists = runCatching { repo.playlists.first() }.getOrDefault(emptyList()).filter { !it.isFinished }.take(4)
+        val lists = try {
+            val repo = EntryPointAccessors.fromApplication(context.applicationContext, PlaylistsWidgetEntryPoint::class.java).playlistRepository()
+            repo.playlists.first().filter { !it.isFinished }.take(4)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            com.youtubly.app.core.ErrorLog.record("Widget", e)
+            emptyList()
+        }
         provideContent { PlaylistsContent(context, lists) }
     }
 

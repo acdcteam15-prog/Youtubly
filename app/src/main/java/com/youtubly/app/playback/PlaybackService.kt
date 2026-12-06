@@ -25,6 +25,11 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var playerController: PlayerController
     private var mediaSession: MediaSession? = null
 
+    companion object {
+        /** True while the service (and so the player) exists. Widgets use it to avoid building the player in a cold process. */
+        @Volatile var isAlive = false
+    }
+
     // ---- Home-screen widget refresh ----
     private val widgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
     private var widgetJob: kotlinx.coroutines.Job? = null
@@ -50,6 +55,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        isAlive = true
         val sessionActivity = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -121,6 +127,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        isAlive = false
         // Player is owned by the singleton PlayerController; only release the session here.
         playerController.player.removeListener(widgetListener)
         mediaSession?.release()

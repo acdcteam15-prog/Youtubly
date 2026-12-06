@@ -49,7 +49,11 @@ private val TextDim = ColorProvider(Color(0xFF9A9AB0))
 
 class YoutublyWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = WidgetData.load(context)
+        val state = try { WidgetData.load(context) } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            com.youtubly.app.core.ErrorLog.record("Widget", e)
+            WidgetState(null, null)
+        }
         provideContent { WidgetContent(context, state) }
     }
 

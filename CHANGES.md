@@ -1,3 +1,7 @@
+## 1.2.2
+- Fixed the repeated background crash ("Youtubly is crashing frequently"): the home-screen widgets woke the app every 30 minutes and crashed it while starting. They no longer do; they redraw when playback changes and when you leave the app. Widget loading can no longer crash the app, and no longer builds the player when nothing is playing.
+- Each release now also publishes its R8 mapping file, so future crash reports can be read exactly.
+
 ## 1.2.1
 - New Settings page: 9 clear groups with coloured icons, each showing what it is set to now. Tap a group to slide its options open (one at a time); search opens every matching group.
 - Tidied: SponsorBlock's "what gets skipped" only shows when skipping is on; screen, battery and bedtime options sit together; history and hidden videos moved under Privacy; shorter descriptions.

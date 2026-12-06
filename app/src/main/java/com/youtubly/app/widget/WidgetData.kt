@@ -51,7 +51,9 @@ object WidgetData {
 
     suspend fun load(context: Context): WidgetState {
         val ep = entry(context)
-        val nowPlaying = withContext(Dispatchers.Main) {
+        // Cold process (e.g. a background refresh): nothing is playing, and building the whole player graph
+        // just to find that out is slow and was where background refreshes crashed.
+        val nowPlaying = if (!PlaybackService.isAlive) null else runCatching { withContext(Dispatchers.Main) {
             val pc = ep.playerController()
             // Checking the id first avoids creating the (lazy) ExoPlayer when nothing is loaded.
             if (pc.currentVideoId == null) return@withContext null
@@ -65,7 +67,7 @@ object WidgetData {
                 videoUrl = pc.currentVideoUrl,
                 thumb = null
             ) to (pc.currentThumbnailUrl ?: md.artworkUri?.toString())
-        }?.let { (np, thumbUrl) -> np.copy(thumb = loadThumb(context, thumbUrl)) }
+        } }.getOrNull()?.let { (np, thumbUrl) -> np.copy(thumb = loadThumb(context, thumbUrl)) }
 
         val cont = runCatching {
             ep.watchHistoryDao().recentInProgress(5).firstOrNull { e ->
