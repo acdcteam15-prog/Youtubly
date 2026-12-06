@@ -1,3 +1,7 @@
+## 1.2.1
+- New Settings page: 9 clear groups with coloured icons, each showing what it is set to now. Tap a group to slide its options open (one at a time); search opens every matching group.
+- Tidied: SponsorBlock's "what gets skipped" only shows when skipping is on; screen, battery and bedtime options sit together; history and hidden videos moved under Privacy; shorter descriptions.
+
 ## 1.2.0
 - Faster opening: Home shows your last feed instantly (and offline), startup work moved off the main thread, one settings read, bundled startup profiles.
 - Smoother scrolling: list thumbnails use card-sized images instead of the largest ones; progress bars no longer redraw every 5 seconds while a video plays.
