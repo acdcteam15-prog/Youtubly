@@ -1,3 +1,7 @@
+## 1.2.3
+- Fixed "Playback source is outdated": updated the built-in YouTube extractor from NewPipe v0.26.5 to v0.27.1, which has YouTube's newer stream-link handling.
+- The app no longer depends on extractor helper functions that newer versions removed, so a future extractor update can't break the build.
+
 ## 1.2.2
 - Fixed the repeated background crash ("Youtubly is crashing frequently"): the home-screen widgets woke the app every 30 minutes and crashed it while starting. They no longer do; they redraw when playback changes and when you leave the app. Widget loading can no longer crash the app, and no longer builds the player when nothing is playing.
 - Each release now also publishes its R8 mapping file, so future crash reports can be read exactly.

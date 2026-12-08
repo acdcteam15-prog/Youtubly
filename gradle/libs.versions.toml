@@ -28,7 +28,7 @@ mlkit-face = "16.1.7"
 mlkit-segmentation = "16.0.0-beta6"
 litert = "2.1.0"
 desugar = "2.1.5"
-newpipe = "v0.26.5"
+newpipe = "v0.27.1"
 junit = "4.13.2"
 
 [libraries]

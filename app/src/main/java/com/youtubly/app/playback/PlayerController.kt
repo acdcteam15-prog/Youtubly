@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -1069,9 +1068,9 @@ class PlayerController @Inject constructor(
     private fun headersFor(url: String): Map<String, String> {
         val client = CLIENT_REGEX.find(url)?.groupValues?.get(1)?.uppercase()
         return when (client) {
-            "ANDROID", "ANDROID_VR" -> mapOf("User-Agent" to YoutubeParsingHelper.getAndroidUserAgent(null))
-            "IOS" -> mapOf("User-Agent" to YoutubeParsingHelper.getIosUserAgent(null))
-            "VISIONOS" -> mapOf("User-Agent" to YoutubeParsingHelper.getVisionOsUserAgent(null))
+            "ANDROID", "ANDROID_VR" -> mapOf("User-Agent" to extractorUserAgent("getAndroidUserAgent", ANDROID_UA))
+            "IOS" -> mapOf("User-Agent" to extractorUserAgent("getIosUserAgent", IOS_UA))
+            "VISIONOS" -> mapOf("User-Agent" to extractorUserAgent("getVisionOsUserAgent", IOS_UA))
             else -> mapOf(
                 "User-Agent" to WEB_UA,
                 "Origin" to "https://www.youtube.com",
@@ -1080,7 +1079,19 @@ class PlayerController @Inject constructor(
         }
     }
 
+    /**
+     * The extractor's own user-agent for a YouTube app client, looked up by name: newer NewPipe versions
+     * dropped some of these helpers, and a direct call would then stop the whole app from compiling.
+     */
+    private fun extractorUserAgent(method: String, fallback: String): String = runCatching {
+        Class.forName("org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper")
+            .getMethod(method, org.schabi.newpipe.extractor.localization.Localization::class.java)
+            .invoke(null, null) as String
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
+
     private companion object {
+        const val ANDROID_UA = "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
+        const val IOS_UA = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
         const val TAG = "YoutublyPlayer"
         const val LOOP_TICK_MS = 200L
         const val POSITION_SAVE_MS = 5_000L

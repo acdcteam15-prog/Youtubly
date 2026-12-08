@@ -13,7 +13,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,7 +33,8 @@ class InnertubeClient @Inject constructor(
     @Volatile private var clientVersion: String? = null
 
     private fun webClientVersion(): String = clientVersion ?: runCatching {
-        YoutubeParsingHelper.getClientVersion()
+        Class.forName("org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper")
+            .getMethod("getClientVersion").invoke(null) as String
     }.getOrNull().orEmpty().ifBlank { FALLBACK_CLIENT_VERSION }.also { clientVersion = it }
 
     /**
