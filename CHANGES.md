@@ -1,3 +1,7 @@
+## 1.2.4
+- Videos failed with "This video is not available" on every video: YouTube's answer to the newest extractor (NewPipe v0.27.1, still the latest release) changed again. Youtubly now has its own backup: when the extractor fails, it asks YouTube's player directly the way its Android VR and iOS apps do, then plays that. The extractor is still tried first.
+- The "not available" message now says when it probably isn't the video's fault.
+
 ## 1.2.3
 - Fixed "Playback source is outdated": updated the built-in YouTube extractor from NewPipe v0.26.5 to v0.27.1, which has YouTube's newer stream-link handling.
 - The app no longer depends on extractor helper functions that newer versions removed, so a future extractor update can't break the build.

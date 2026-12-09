@@ -39,7 +39,7 @@ object ExtractorHealth {
     fun message(t: Throwable): String? = when (classify(t)) {
         Kind.OUTDATED -> "Playback source is outdated. YouTube changed something the built-in extractor " +
             "(NewPipe ${com.youtubly.app.BuildConfig.NEWPIPE_VERSION}) can't read yet. Update the app when a new version is out."
-        Kind.UNAVAILABLE -> "This video isn't available: it may be private, removed, or members-only."
+        Kind.UNAVAILABLE -> "This video isn't available: it may be private, removed, or members-only. If every video says this, YouTube is refusing the built-in extractor right now; try again later."
         Kind.AGE_RESTRICTED -> "This video is age-restricted and can't be played without an age-verified account."
         Kind.REGION_BLOCKED -> "This video isn't available in your region."
         Kind.BOT_CHECK -> "YouTube is asking to confirm you're not a bot. Wait a few minutes, or switch network, then try again."

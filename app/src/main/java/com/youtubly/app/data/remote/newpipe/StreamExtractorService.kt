@@ -16,9 +16,26 @@ import org.schabi.newpipe.extractor.stream.StreamType
 import javax.inject.Inject
 
 class StreamExtractorService @Inject constructor(
-    private val streamingService: StreamingService
+    private val streamingService: StreamingService,
+    private val fallback: PlayerFallback
 ) {
+    /**
+     * The extractor first (it also gives related videos, chapters and captions). If it fails, ask YouTube's player
+     * directly: playback then still works while the extractor waits for an update. When that fails too, the
+     * extractor's own error is the one that gets reported.
+     */
     fun extractStreamInfo(videoUrl: String): StreamInfoResult {
+        try {
+            return extractWithNewPipe(videoUrl)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
+            val backup = runCatching { fallback.fetch(videoUrl) }.getOrNull()
+            if (backup != null) return backup
+            throw e
+        }
+    }
+
+    private fun extractWithNewPipe(videoUrl: String): StreamInfoResult {
         val info = StreamInfo.getInfo(streamingService, videoUrl)
 
         val video = Video(

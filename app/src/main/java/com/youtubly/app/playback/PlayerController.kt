@@ -1068,7 +1068,8 @@ class PlayerController @Inject constructor(
     private fun headersFor(url: String): Map<String, String> {
         val client = CLIENT_REGEX.find(url)?.groupValues?.get(1)?.uppercase()
         return when (client) {
-            "ANDROID", "ANDROID_VR" -> mapOf("User-Agent" to extractorUserAgent("getAndroidUserAgent", ANDROID_UA))
+            "ANDROID_VR" -> mapOf("User-Agent" to ANDROID_UA)
+            "ANDROID" -> mapOf("User-Agent" to extractorUserAgent("getAndroidUserAgent", ANDROID_UA))
             "IOS" -> mapOf("User-Agent" to extractorUserAgent("getIosUserAgent", IOS_UA))
             "VISIONOS" -> mapOf("User-Agent" to extractorUserAgent("getVisionOsUserAgent", IOS_UA))
             else -> mapOf(
