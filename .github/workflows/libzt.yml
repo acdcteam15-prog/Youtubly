@@ -9,6 +9,9 @@ env:
   LIBZT_REPO: zerotier/libzt
   LIBZT_REF: a707ea6ae0910efdc1125d04758c411e2e9ea4f9   # pinned commit; bump deliberately
 
+permissions:
+  contents: read
+
 jobs:
   libzt:
     runs-on: ubuntu-latest
