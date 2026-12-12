@@ -119,6 +119,13 @@ class PlayerController @Inject constructor(
      *  generic signal here rather than PlayerController knowing anything about a "queue". */
     val playbackEnded: SharedFlow<Unit> = _playbackEnded
 
+    private val _streamRefused = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** YouTube refused this video's streams even after fresh links were fetched: retrying again won't help. */
+    val streamRefused: SharedFlow<Unit> = _streamRefused
+    private var playedSinceLoad = false
+    private var expiredStrikes = 0
+    private var strikeVideoId: String? = null
+
     private val _streamExpired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     /** The current video's stream URLs stopped working; the owner should re-resolve and re-play. */
     val streamExpired: SharedFlow<Unit> = _streamExpired
@@ -447,7 +454,20 @@ class PlayerController @Inject constructor(
                         if (tryNextSource()) return
                         // Every source refused (403/410): YouTube stream URLs are short-lived and
                         // expire while the app sits in the background. Ask for fresh ones.
-                        if (currentInfo != null && isExpiredUrlError(error)) { _streamExpired.tryEmit(Unit); return }
+                        if (currentInfo != null && isExpiredUrlError(error)) {
+                            // Links that expired mid-video are worth one fresh fetch. Links refused before a single
+                            // second played (YouTube blocking this client) are not: fetching again just loops forever.
+                            if (strikeVideoId != currentVideoId) { strikeVideoId = currentVideoId; expiredStrikes = 0; playedSinceLoad = false }
+                            if (!playedSinceLoad && expiredStrikes >= 1) {
+                                com.youtubly.app.core.ErrorLog.record("Player", error)
+                                _streamRefused.tryEmit(Unit)
+                                return
+                            }
+                            expiredStrikes++
+                            playedSinceLoad = false
+                            _streamExpired.tryEmit(Unit)
+                            return
+                        }
                         com.youtubly.app.core.ErrorLog.record("Player", error)
                         _errors.tryEmit("Playback failed: ${error.errorCodeName.removePrefix("ERROR_CODE_").lowercase().replace('_', ' ')}")
                     }
@@ -462,6 +482,7 @@ class PlayerController @Inject constructor(
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (isPlaying) { playedSinceLoad = true; expiredStrikes = 0 }
                         if (isPlaying && !firstFrameRendered) {
                             mainHandler.removeCallbacks(videoStallCheck)
                             mainHandler.postDelayed(videoStallCheck, VIDEO_STALL_TIMEOUT_MS)

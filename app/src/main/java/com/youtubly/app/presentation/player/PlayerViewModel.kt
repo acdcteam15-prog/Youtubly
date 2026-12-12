@@ -68,7 +68,7 @@ sealed interface PlayerUiState {
     ) : PlayerUiState {
         val audioOnly: Boolean get() = audioMode
     }
-    data class Error(val message: String) : PlayerUiState
+    data class Error(val message: String, val canWatchOnWeb: Boolean = false) : PlayerUiState
 }
 
 @HiltViewModel
@@ -101,6 +101,8 @@ class PlayerViewModel @Inject constructor(
             _events.emit(if (on) "Autoplay is on" else "Autoplay is off")
         }
     }
+    /** Pauses the built-in player while the video is watched in YouTube's own web player. */
+    fun pauseForWeb() { playerController.player.pause() }
     fun skipQueue(direction: Int) = queuePlayer.skip(direction)
     fun jumpInQueue(index: Int) = queuePlayer.jumpTo(index)
     fun leaveQueue() = playerController.clearQueue()
@@ -127,6 +129,16 @@ class PlayerViewModel @Inject constructor(
             playerController.streamExpired.collect {
                 val opts = success()?.options ?: return@collect
                 reloadFresh(opts, "Reconnected")
+            }
+        }
+        viewModelScope.launch {
+            playerController.streamRefused.collect {
+                if (success() == null) return@collect
+                playerController.player.pause()
+                _uiState.value = PlayerUiState.Error(
+                    "YouTube refused to send this video to the built-in player (it works in a browser).",
+                    canWatchOnWeb = true
+                )
             }
         }
         viewModelScope.launch { playerController.audioMode.collect { a -> updateSuccess { it.copy(audioMode = a) } } }

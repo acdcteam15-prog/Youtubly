@@ -161,6 +161,8 @@ fun PlayerScreen(
     val fullyCollapsed by remember { androidx.compose.runtime.derivedStateOf { collapseProgress() > 0.98f } }
     val mostlyExpanded by remember { androidx.compose.runtime.derivedStateOf { collapseProgress() < 0.5f } }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var webVideoUrl by remember { mutableStateOf<String?>(null) }
+    webVideoUrl?.let { u -> WebVideoDialog(u) { webVideoUrl = null } }
     var toast by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     val inPip by PipState.inPip
@@ -259,7 +261,16 @@ fun PlayerScreen(
             ) { s ->
                 when (s) {
                     is PlayerUiState.Loading -> SkeletonFeed(count = 2)
-                    is PlayerUiState.Error -> ErrorView(s.message, onRetry = { viewModel.load(videoUrl, force = true) })
+                    is PlayerUiState.Error -> ErrorView(
+                        s.message,
+                        onRetry = { viewModel.load(videoUrl, force = true) },
+                        secondaryLabel = if (s.canWatchOnWeb) "Watch in YouTube's own player" else null,
+                        onSecondary = if (s.canWatchOnWeb) ({
+                            viewModel.pauseForWeb()
+                            val id = com.youtubly.app.data.remote.newpipe.PlayerFallback.videoId(videoUrl)
+                            webVideoUrl = if (id != null) "https://m.youtube.com/watch?v=$id" else videoUrl
+                        }) else null,
+                    )
                     is PlayerUiState.Success -> PlayerDetails(s, viewModel, onVideoClick, onChannelClick)
                 }
             }
@@ -1306,5 +1317,41 @@ private fun SharePill(url: String, title: String, durationSec: Int, controller: 
             onClosed = { if (resume) controller.player.play() },
             onDismiss = { open = false },
         )
+    }
+}
+
+
+/**
+ * The fallback when YouTube won't hand a video to the built-in player: YouTube's own mobile page in a full-screen
+ * window. It plays like the website does (ads included), but plays.
+ */
+@androidx.compose.runtime.Composable
+private fun WebVideoDialog(url: String, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    android.webkit.WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.mediaPlaybackRequiresUserGesture = false
+                        webViewClient = android.webkit.WebViewClient()
+                        webChromeClient = android.webkit.WebChromeClient()
+                        loadUrl(url)
+                    }
+                },
+                onRelease = { it.stopLoading(); it.loadUrl("about:blank"); it.destroy() },
+            )
+            androidx.compose.material3.IconButton(
+                onClick = onClose,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            ) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Close", tint = Color.White)
+            }
+        }
     }
 }

@@ -1,3 +1,7 @@
+## 1.2.5
+- Fixed the endless spinner with "Reconnected" popping up again and again: when YouTube refuses a video's streams from the start, the player used to fetch fresh links forever. It now tries once, then stops and says so.
+- When that happens there is a new "Watch in YouTube's own player" button on the error screen. It opens YouTube's mobile page inside the app, which plays the video the way Chrome does (with its ads).
+
 ## 1.2.4
 - Videos failed with "This video is not available" on every video: YouTube's answer to the newest extractor (NewPipe v0.27.1, still the latest release) changed again. Youtubly now has its own backup: when the extractor fails, it asks YouTube's player directly the way its Android VR and iOS apps do, then plays that. The extractor is still tried first.
 - The "not available" message now says when it probably isn't the video's fault.

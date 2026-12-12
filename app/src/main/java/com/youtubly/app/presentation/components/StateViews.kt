@@ -33,14 +33,22 @@ import androidx.compose.ui.unit.dp
 import com.youtubly.app.presentation.theme.BrandGradient
 
 @Composable
-fun ErrorView(message: String, onRetry: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+fun ErrorView(
+    message: String,
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null,
+) {
     EmptyState(
         icon = Icons.Rounded.CloudOff,
         title = "Something went sideways",
         subtitle = message,
         actionLabel = if (onRetry != null) "Try again" else null,
         onAction = onRetry,
-        modifier = modifier
+        modifier = modifier,
+        secondaryLabel = secondaryLabel,
+        onSecondary = onSecondary,
     )
 }
 
@@ -51,7 +59,9 @@ fun EmptyState(
     subtitle: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null
 ) {
     val t = rememberInfiniteTransition(label = "float")
     val reduce = rememberReduceMotion()
@@ -110,6 +120,10 @@ fun EmptyState(
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(20.dp))
             FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+        }
+        if (secondaryLabel != null && onSecondary != null) {
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.TextButton(onClick = onSecondary) { Text(secondaryLabel) }
         }
     }
 }
