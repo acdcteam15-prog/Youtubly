@@ -1,5 +1,8 @@
 package com.youtubly.app.data.remote.newpipe
 
+import com.youtubly.app.core.StreamHealth
+import com.youtubly.app.data.remote.innertube.InnertubeClient
+import com.youtubly.app.data.remote.innertube.InnertubeParser
 import com.youtubly.app.domain.model.AudioStreamOption
 import com.youtubly.app.domain.model.CaptionTrack
 import com.youtubly.app.domain.model.Chapter
@@ -9,30 +12,86 @@ import com.youtubly.app.domain.model.Video
 import com.youtubly.app.domain.model.VideoStreamOption
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.StreamingService
+import kotlinx.serialization.json.put
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class StreamExtractorService @Inject constructor(
     private val streamingService: StreamingService,
-    private val fallback: PlayerFallback
+    private val fallback: PlayerFallback,
+    private val innertube: InnertubeClient,
 ) {
+    /** When the extractor library last failed in a way that looks like a broken library (0 = it is fine). */
+    @Volatile private var extractorBrokenAtMs = 0L
+
     /**
-     * The extractor first (it also gives related videos, chapters and captions). If it fails, ask YouTube's player
-     * directly: playback then still works while the extractor waits for an update. When that fails too, the
-     * extractor's own error is the one that gets reported.
+     * Two independent ways to get a video's links, so one breaking never takes playback down:
+     *  - the extractor library (it also gives chapters, seek previews and related videos), and
+     *  - the app's own native client ([PlayerFallback]), which asks YouTube as its visionOS app does and checks that
+     *    the links are really served before using them.
+     * Normally the library goes first. After it has failed on an ordinary video, the native client goes first for
+     * a while (no wasted round trip per video) and the library is tried again every few minutes, so a library
+     * update that fixes it is picked up on its own. A source YouTube refused for this video is not asked again.
      */
-    fun extractStreamInfo(videoUrl: String): StreamInfoResult {
-        try {
-            return extractWithNewPipe(videoUrl)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
-            val backup = runCatching { fallback.fetch(videoUrl) }.getOrNull()
-            if (backup != null) return backup
-            throw e
+    suspend fun extractStreamInfo(videoUrl: String): StreamInfoResult {
+        val id = PlayerFallback.videoId(videoUrl)
+        val refused = id?.let { StreamHealth.refusedSources(it) }.orEmpty()
+        val libraryAllowed = StreamHealth.EXTRACTOR !in refused
+        val nativeFirst = !libraryAllowed ||
+            (extractorBrokenAtMs != 0L && System.currentTimeMillis() - extractorBrokenAtMs < LIBRARY_RETRY_MS)
+
+        var libraryError: Exception? = null
+        if (!nativeFirst) {
+            try {
+                return extractWithNewPipe(videoUrl).also { extractorBrokenAtMs = 0L }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
+                libraryError = e
+                if (looksLikeBrokenLibrary(e)) extractorBrokenAtMs = System.currentTimeMillis()
+            }
         }
+
+        val own = runCatching { fallback.fetch(videoUrl, skip = refused) }.getOrNull()
+        if (own != null) return withRelated(own)
+
+        if (libraryAllowed && libraryError == null) {
+            // Native client came first and had nothing: the library gets its turn (and gives its own error).
+            try {
+                return extractWithNewPipe(videoUrl).also { extractorBrokenAtMs = 0L }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
+                libraryError = e
+            }
+        }
+        throw libraryError ?: IllegalStateException("YouTube did not give any playable link for this video")
+    }
+
+    /** Ordinary "this video can't be played" answers (private, age limit, country…) don't mean the library is broken. */
+    private fun looksLikeBrokenLibrary(e: Exception): Boolean = when {
+        e is java.io.IOException -> false
+        e is ContentNotAvailableException -> e.javaClass == ContentNotAvailableException::class.java
+        else -> e is ExtractionException
+    }
+
+    /** Related videos for a result that came without any, from YouTube's own watch-page data. Best effort. */
+    private suspend fun withRelated(info: StreamInfoResult): StreamInfoResult {
+        if (info.relatedVideos.isNotEmpty()) return info
+        val related = try {
+            kotlinx.coroutines.withTimeoutOrNull(RELATED_TIMEOUT_MS) {
+                InnertubeParser.parseFeed(innertube.post("next", allowAnonymous = true) { put("videoId", info.video.id) }).videos
+            }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }.orEmpty().filter { it.id != info.video.id }.take(MAX_RELATED)
+        return if (related.isEmpty()) info else info.copy(relatedVideos = related)
     }
 
     private fun extractWithNewPipe(videoUrl: String): StreamInfoResult {
@@ -95,6 +154,7 @@ class StreamExtractorService @Inject constructor(
                 .distinctBy { it.label }
                 .sortedWith(compareBy({ it.autoGenerated }, { it.label })),
             chapters = info.streamSegments.map { Chapter(it.title, it.startTimeSeconds, it.previewUrl?.takeIf { u -> u.isNotBlank() }) },
+            sourceClient = StreamHealth.EXTRACTOR,
             previewFrames = runCatching {
                 PreviewFrameSet.best(
                     info.previewFrames.orEmpty().map {
@@ -111,5 +171,12 @@ class StreamExtractorService @Inject constructor(
                 )
             }.getOrNull()
         )
+    }
+
+    private companion object {
+        /** After the library failed, how long the native client goes first before the library is tried again. */
+        const val LIBRARY_RETRY_MS = 20L * 60 * 1000
+        const val RELATED_TIMEOUT_MS = 6_000L
+        const val MAX_RELATED = 30
     }
 }

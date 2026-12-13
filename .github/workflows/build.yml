@@ -4,7 +4,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', 'youtube-clients.json']
   pull_request:
   workflow_dispatch:
 
@@ -36,6 +36,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5   # also validates gradle-wrapper.jar
 
+      - name: Profile script tests
+        run: python3 -m unittest discover -s scripts/ci
+
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
@@ -48,7 +51,7 @@ jobs:
         with:
           name: youtubly-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 1
+          retention-days: 7
 
       - uses: actions/upload-artifact@v5
         if: failure()
@@ -57,4 +60,4 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
-          retention-days: 1
+          retention-days: 7

@@ -51,5 +51,10 @@ data class StreamInfoResult(
     val captions: List<CaptionTrack> = emptyList(),
     val chapters: List<Chapter> = emptyList(),
     /** Seek-bar preview storyboard (best level), when YouTube provides one. */
-    val previewFrames: PreviewFrameSet? = null
+    val previewFrames: PreviewFrameSet? = null,
+    /**
+     * Which source produced these links: "extractor" (the NewPipe library) or the id of a built-in client profile
+     * ("visionos-web"…). When YouTube refuses the links, the player uses it to try a different source next.
+     */
+    val sourceClient: String? = null
 )

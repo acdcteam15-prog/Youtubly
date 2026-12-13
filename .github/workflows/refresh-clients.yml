@@ -1,0 +1,123 @@
+# Keeps the app's own YouTube player working by itself, without a new APK.
+#
+# YouTube answers "This video is not available" to requests that carry out-of-date app details (version numbers,
+# user-agent...). yt-dlp and NewPipe track the current ones closely. Every day this job reads them, writes them to
+# youtube-clients.json, checks with a real video that YouTube serves it to the app's own player code, and commits
+# the file. The app downloads that file by itself (a few hours at most), so playback is repaired without anyone
+# installing anything. If YouTube is failing and no update helps, it opens an issue.
+name: Refresh YouTube clients
+
+on:
+  schedule:
+    - cron: '41 4 * * *'      # every day, 04:41 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-clients
+  cancel-in-progress: false
+
+permissions:
+  contents: write    # commit youtube-clients.json
+  issues: write      # report when it cannot be fixed
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Make the Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Read what yt-dlp and NewPipe currently send
+        run: |
+          git clone --depth 1 https://github.com/yt-dlp/yt-dlp.git "$RUNNER_TEMP/yt-dlp"
+          git clone --depth 1 https://github.com/TeamNewPipe/NewPipeExtractor.git "$RUNNER_TEMP/newpipe"
+          python3 -m unittest discover -s scripts/ci
+          touch youtube-clients.json
+          cp youtube-clients.json "$RUNNER_TEMP/before.json"
+          python3 scripts/ci/clients.py \
+            --ytdlp "$RUNNER_TEMP/yt-dlp/yt_dlp/extractor/youtube/_base.py" \
+            --newpipe "$RUNNER_TEMP/newpipe/extractor/src/main/java/org/schabi/newpipe/extractor/services/youtube/ClientsConstants.java" \
+            --out youtube-clients.json
+          if git diff --quiet -- youtube-clients.json && [ -s "$RUNNER_TEMP/before.json" ]; then echo "changed=false" >> "$GITHUB_ENV"; else echo "changed=true" >> "$GITHUB_ENV"; fi
+
+      # 1) Does YouTube serve a video to the app's own player code with the profiles already published?
+      - name: Live check with the published profiles
+        id: before
+        continue-on-error: true
+        env:
+          LIVE_TESTS: '1'
+          PROFILES_JSON: ${{ runner.temp }}/before.json
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LiveNativeClientTest*'
+
+      # 2) And with the new ones.
+      - name: Live check with the new profiles
+        id: after
+        if: env.changed == 'true'
+        continue-on-error: true
+        env:
+          LIVE_TESTS: '1'
+          PROFILES_JSON: ${{ github.workspace }}/youtube-clients.json
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LiveNativeClientTest*'
+
+      # GitHub's servers are sometimes refused by YouTube even when phones are fine, so "fails with BOTH" is not held
+      # against the new profiles. Only "worked before, broken now" blocks them.
+      - name: Decide
+        id: decide
+        run: |
+          BEFORE='${{ steps.before.outcome }}'
+          AFTER='${{ steps.after.outcome }}'
+          if [ "$changed" != "true" ]; then
+            echo "decision=none" >> "$GITHUB_OUTPUT"
+          elif [ "$BEFORE" = "success" ] && [ "$AFTER" != "success" ]; then
+            echo "decision=reject" >> "$GITHUB_OUTPUT"
+          else
+            echo "decision=update" >> "$GITHUB_OUTPUT"
+            if [ "$AFTER" = "success" ]; then echo "note=live check passed" >> "$GITHUB_OUTPUT"; else echo "note=live check inconclusive from GitHub's servers" >> "$GITHUB_OUTPUT"; fi
+          fi
+
+      - name: Publish the new profiles
+        if: steps.decide.outputs.decision == 'update'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add youtube-clients.json
+          git commit -m "Refresh YouTube client profiles (${{ steps.decide.outputs.note }})"
+          git push
+
+      - name: Put the published profiles back
+        if: steps.decide.outputs.decision == 'reject'
+        run: git checkout -- youtube-clients.json
+
+      - name: Tell me when the new profiles cannot be used
+        if: steps.decide.outputs.decision == 'reject'
+        run: |
+          TITLE="New YouTube client profiles were not published"
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq length)
+          if [ "$N" = "0" ]; then
+            gh issue create --title "$TITLE" --body "YouTube served a video with the published profiles but not with the ones just read from yt-dlp and NewPipe, so the old ones were kept. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+
+      - name: Tell me when YouTube is failing and the profiles cannot fix it
+        if: steps.decide.outputs.decision == 'none' && steps.before.outcome != 'success'
+        run: |
+          TITLE="YouTube check failing for the app's own player"
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq length)
+          if [ "$N" = "0" ]; then
+            gh issue create --title "$TITLE" --body "The daily check could not get a playable video from YouTube with the current profiles, and yt-dlp/NewPipe have nothing newer. It can also mean GitHub's servers are being refused: if playback works on your phone, close this. The test output lists what each profile was answered. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi

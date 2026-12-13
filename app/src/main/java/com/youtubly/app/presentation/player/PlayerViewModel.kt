@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import com.youtubly.app.core.NetworkPolicy
+import com.youtubly.app.core.StreamHealth
 import com.youtubly.app.core.readable
 import com.youtubly.app.data.local.datastore.UserPreferences
 import com.youtubly.app.domain.model.AuthState
@@ -68,7 +69,7 @@ sealed interface PlayerUiState {
     ) : PlayerUiState {
         val audioOnly: Boolean get() = audioMode
     }
-    data class Error(val message: String, val canWatchOnWeb: Boolean = false) : PlayerUiState
+    data class Error(val message: String) : PlayerUiState
 }
 
 @HiltViewModel
@@ -101,11 +102,12 @@ class PlayerViewModel @Inject constructor(
             _events.emit(if (on) "Autoplay is on" else "Autoplay is off")
         }
     }
-    /** Pauses the built-in player while the video is watched in YouTube's own web player. */
-    fun pauseForWeb() { playerController.player.pause() }
     fun skipQueue(direction: Int) = queuePlayer.skip(direction)
     fun jumpInQueue(index: Int) = queuePlayer.jumpTo(index)
     fun leaveQueue() = playerController.clearQueue()
+
+    /** How many times, per video, a refused source is swapped for another one before giving up. */
+    private val sourceSwitches = HashMap<String, Int>()
 
     private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Loading)
     val uiState: StateFlow<PlayerUiState> = _uiState
@@ -133,12 +135,19 @@ class PlayerViewModel @Inject constructor(
         }
         viewModelScope.launch {
             playerController.streamRefused.collect {
-                if (success() == null) return@collect
-                playerController.player.pause()
-                _uiState.value = PlayerUiState.Error(
-                    "YouTube refused to send this video to the built-in player (it works in a browser).",
-                    canWatchOnWeb = true
-                )
+                val s = success() ?: return@collect
+                val videoId = s.info.video.id
+                // Remember which source YouTube refused, then ask another one (the extractor library, or one of the
+                // app's own client profiles) for this same video. Bounded, so it can never loop.
+                s.info.sourceClient?.let { StreamHealth.markRefused(videoId, it) }
+                val tries = sourceSwitches.getOrDefault(videoId, 0)
+                if (tries < MAX_SOURCE_SWITCHES) {
+                    sourceSwitches[videoId] = tries + 1
+                    reloadFresh(s.options, "Switched to another video source", failureIsFatal = true)
+                } else {
+                    playerController.player.pause()
+                    _uiState.value = PlayerUiState.Error(REFUSED_MESSAGE)
+                }
             }
         }
         viewModelScope.launch { playerController.audioMode.collect { a -> updateSuccess { it.copy(audioMode = a) } } }
@@ -180,6 +189,7 @@ class PlayerViewModel @Inject constructor(
             return
         }
         requestedStartMs = startMs
+        if (force) videoIdOf(videoUrl)?.let { StreamHealth.clear(it); sourceSwitches.remove(it) }
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             persistPosition() // save the previous video before switching
@@ -392,7 +402,7 @@ class PlayerViewModel @Inject constructor(
 
     /** Re-resolves stream info (YouTube stream URLs are short-lived) and re-opens this video
      *  at the current position with [opts]. */
-    private fun reloadFresh(opts: PlaybackOptions, doneMessage: String) {
+    private fun reloadFresh(opts: PlaybackOptions, doneMessage: String, failureIsFatal: Boolean = false) {
         val videoUrl = loadedUrl ?: return
         viewModelScope.launch {
             val pos = playerController.player.currentPosition
@@ -406,7 +416,15 @@ class PlayerViewModel @Inject constructor(
                     updateSuccess { it.copy(info = fresh, options = opts, heights = playerController.availableHeights(fresh)) }
                     _events.tryEmit(doneMessage)
                 },
-                onFailure = { _events.tryEmit(it.readable()) }
+                onFailure = {
+                    if (failureIsFatal) {
+                        // Every source has been tried and refused: say so plainly instead of spinning.
+                        playerController.player.pause()
+                        _uiState.value = PlayerUiState.Error(REFUSED_MESSAGE)
+                    } else {
+                        _events.tryEmit(it.readable())
+                    }
+                }
             )
         }
     }
@@ -697,6 +715,10 @@ class PlayerViewModel @Inject constructor(
 
     private companion object {
         const val LOAD_TIMEOUT_MS = 30_000L
+        const val MAX_SOURCE_SWITCHES = 3
+        const val REFUSED_MESSAGE =
+            "YouTube refused to send this video on every source the app has.\n" +
+                "The sources are refreshed daily from your GitHub; try again later, or send Settings > Diagnostics."
 
         fun videoIdOf(url: String): String? {
             val u = android.net.Uri.parse(url)

@@ -99,8 +99,10 @@ class PlayerController @Inject constructor(
     /** Offline resume points (saved every few seconds while a downloaded file plays). */
     private val downloadDao: com.youtubly.app.data.local.dao.DownloadDao
 ) {
+    // NOT setUserAgent(): ExoPlayer applies that last and would overwrite the per-link User-Agent set in
+    // headersFor() (each YouTube client only accepts its own). A default header is used only when nothing else is set.
     private val httpFactory: HttpDataSource.Factory = DefaultHttpDataSource.Factory()
-        .setUserAgent(WEB_UA)
+        .setDefaultRequestProperties(mapOf("User-Agent" to WEB_UA))
         .setAllowCrossProtocolRedirects(true)
         .setConnectTimeoutMs(15_000)
         .setReadTimeoutMs(20_000)
@@ -1086,42 +1088,15 @@ class PlayerController @Inject constructor(
     }
 
 
-    private fun headersFor(url: String): Map<String, String> {
-        val client = CLIENT_REGEX.find(url)?.groupValues?.get(1)?.uppercase()
-        return when (client) {
-            "ANDROID_VR" -> mapOf("User-Agent" to ANDROID_UA)
-            "ANDROID" -> mapOf("User-Agent" to extractorUserAgent("getAndroidUserAgent", ANDROID_UA))
-            "IOS" -> mapOf("User-Agent" to extractorUserAgent("getIosUserAgent", IOS_UA))
-            "VISIONOS" -> mapOf("User-Agent" to extractorUserAgent("getVisionOsUserAgent", IOS_UA))
-            else -> mapOf(
-                "User-Agent" to WEB_UA,
-                "Origin" to "https://www.youtube.com",
-                "Referer" to "https://www.youtube.com/"
-            )
-        }
-    }
-
-    /**
-     * The extractor's own user-agent for a YouTube app client, looked up by name: newer NewPipe versions
-     * dropped some of these helpers, and a direct call would then stop the whole app from compiling.
-     */
-    private fun extractorUserAgent(method: String, fallback: String): String = runCatching {
-        Class.forName("org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper")
-            .getMethod(method, org.schabi.newpipe.extractor.localization.Localization::class.java)
-            .invoke(null, null) as String
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
+    private fun headersFor(url: String): Map<String, String> = com.youtubly.app.core.StreamHeaders.forUrl(url)
 
     private companion object {
-        const val ANDROID_UA = "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
-        const val IOS_UA = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
         const val TAG = "YoutublyPlayer"
         const val LOOP_TICK_MS = 200L
         const val POSITION_SAVE_MS = 5_000L
         const val MIN_LOOP_MS = 500L
         /** Audio playing this long with no video frame = stuck video pipeline. */
         const val VIDEO_STALL_TIMEOUT_MS = 4_000L
-        const val WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
-        // Matches "&c=IOS" in stream URLs and "/c/IOS/" in HLS manifest paths.
-        val CLIENT_REGEX = Regex("[?&/]c[=/]([A-Za-z_]+)")
+        const val WEB_UA = com.youtubly.app.core.StreamHeaders.WEB_UA
     }
 }

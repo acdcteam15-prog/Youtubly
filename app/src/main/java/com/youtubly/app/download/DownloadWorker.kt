@@ -118,6 +118,8 @@ class DownloadWorker @AssistedInject constructor(
         val existing = if (resume && file.exists()) file.length() else 0L
         downloadDao.updateRunning(downloadId, if (existing > 0) knownProgress else from, existing, knownTotal)
         val request = Request.Builder().url(url)
+            // YouTube only serves a link to the kind of client that asked for it: same headers as the player.
+            .apply { com.youtubly.app.core.StreamHeaders.forUrl(url).forEach { (k, v) -> header(k, v) } }
             .apply { if (existing > 0) header("Range", "bytes=$existing-") }
             .build()
         okHttpClient.newCall(request).execute().use { response ->

@@ -1,3 +1,21 @@
+## 1.2.6
+- **Playback no longer depends on the browser.** The "Watch in YouTube's own player" page is gone. Videos always play in
+  Youtubly's own player with all its features (SponsorBlock, blur, music remover, background audio, downloads...).
+- Why videos failed: YouTube now refuses the Android VR and iOS clients that the backup used (they need a proof-of-origin
+  token), and the extractor library's latest release (v0.27.1) is answered "This video is not available" for ordinary
+  videos. Youtubly now has its own player client for the visionOS app profile, which needs neither a token nor
+  JavaScript, and it **fetches the first bytes of the audio and video links before using them**, so a source whose links
+  are refused is skipped instead of causing an endless "Reconnecting".
+- Two independent sources (the extractor library and the app's own client). If one is refused for a video, the other is
+  used automatically; the library is tried again every 20 minutes, so its next update is picked up on its own.
+- The profile details live in `youtube-clients.json` in your repository, refreshed daily from yt-dlp and NewPipe by the new
+  **Refresh YouTube clients** workflow and downloaded by the app in the background: when YouTube changes a version number,
+  it is repaired without a new APK. A live check with a real video runs in that workflow and opens an issue if it fails.
+- Fixed: the player forced one User-Agent on every video link, which overrode the per-client one YouTube expects. Downloads
+  now send the same headers as the player.
+- When the app's own client is used, related videos come from YouTube's watch page and captions from its answer (best effort). Chapters and seek-bar thumbnails need the extractor library and return when it works again.
+- Settings > Diagnostics shows "Player source" lines: what each profile was answered, when none worked.
+
 ## 1.2.5
 - Fixed the endless spinner with "Reconnected" popping up again and again: when YouTube refuses a video's streams from the start, the player used to fetch fresh links forever. It now tries once, then stops and says so.
 - When that happens there is a new "Watch in YouTube's own player" button on the error screen. It opens YouTube's mobile page inside the app, which plays the video the way Chrome does (with its ads).

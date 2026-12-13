@@ -57,6 +57,21 @@ To try it right away: GitHub > your repository > **Actions > Self-heal YouTube >
 Good to know: GitHub pauses scheduled workflows in a repository that has had no activity for 60 days; running it once by
 hand switches it back on. The release it starts needs the signing secrets from the first-time setup.
 
+## The app's own player repairs itself too (no update to install)
+Besides the extractor library, the app has its own YouTube player client that asks YouTube the way its visionOS app
+does, and **checks that the video links are really served before playing them**. The details YouTube insists on (version
+numbers, user-agent) live in `youtube-clients.json` in the repository, not in the APK:
+
+- The **Refresh YouTube clients** workflow (`.github/workflows/refresh-clients.yml`) runs every day at 04:41 UTC, reads
+  the current values from yt-dlp and NewPipe, tests them with a real video, and commits the file.
+- The app downloads that file by itself in the background (about every 6 hours) and uses it straight away: no release,
+  no install. Without internet or a repository set, it uses the profiles built into the app.
+- If YouTube is failing and nothing newer exists, it opens an issue. The failure reasons are also listed under
+  *Settings > Diagnostics* ("Player source"), one line per profile, so you can send exactly what YouTube answered.
+- Private repository: the same token from *App updates > Advanced* is used for this file.
+
+To run it right away: **Actions > Refresh YouTube clients > Run workflow**.
+
 ## Small updates (a few MB instead of the whole app)
 The app is large (it carries its models and libraries), so a full update is a big download. To avoid that, every release
 also contains small **patches**: `Youtubly-patch-from<old>-to<new>.ytpatch`, one for each of the last three builds.
