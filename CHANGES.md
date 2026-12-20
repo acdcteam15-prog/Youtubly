@@ -1,3 +1,10 @@
+## 2.0.4
+- **Fixed "No playable stream found for this video".** YouTube now often hands out WebM (VP9/AV1) video links only. The player only accepted MP4 (H.264) video, so it found nothing to play even though the links worked. It now plays any format the phone can decode, with MP4 still first, and keeps a second format ready as a fallback.
+- If a source's answer has nothing usable, Youtubly now treats that source as refused and asks the next one (the extractor library, then each client profile), instead of stopping with an error.
+- Live streams: the first video segment is checked too, not only the manifest, so links YouTube refuses are skipped before playback.
+- When playback still fails, Settings > Diagnostics and the error show what each source gave (for example "video WEBM/av01 x6; audio none"), so the cause is visible at once.
+- New tests cover WebM-only answers, phone decoder limits, and answers without audio.
+
 ## 2.0.3
 - **Fixed "This video isn't available" on children's videos.** YouTube does not give "made for kids" videos to the visionOS client that 2.0.2 used, so they failed while other videos played.
 - Youtubly now also has the client that yt-dlp uses for exactly those videos (the iOS producer app profile). It is tried automatically when the first two are refused, and its links are checked before use like the others.

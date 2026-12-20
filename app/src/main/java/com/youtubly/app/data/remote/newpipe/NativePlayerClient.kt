@@ -1,6 +1,8 @@
 package com.youtubly.app.data.remote.newpipe
 
 import com.youtubly.app.domain.model.StreamInfoResult
+import com.youtubly.app.domain.model.describeLinks
+import com.youtubly.app.domain.model.hasPlayableLinks
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -10,6 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -77,7 +80,9 @@ class NativePlayerClient(
         val answer = post(p, "player", visitor, videoId) { put("videoId", videoId); playerExtras(p, this) }
         return when (val parsed = PlayerResponseParser.parse(answer, videoId, p.id)) {
             is PlayerResponseParser.Outcome.Unplayable -> Attempt.Bad(parsed.toString())
-            is PlayerResponseParser.Outcome.Playable -> {
+            is PlayerResponseParser.Outcome.Playable -> if (!parsed.info.hasPlayableLinks()) {
+                Attempt.Bad("answer had no usable links (${parsed.info.describeLinks()})")
+            } else {
                 val refusal = if (verify) probe(p, parsed.info) else null
                 if (refusal == null) Attempt.Good(parsed.info) else Attempt.Bad(refusal)
             }
@@ -190,7 +195,30 @@ class NativePlayerClient(
             }
             if (code != 200 && code != 206) return "$what link refused (HTTP $code)"
         }
+        // A manifest that loads can still point at segments YouTube refuses (it asks for a proof-of-origin token
+        // only there), so the first segment is fetched as well when the manifest is all there is.
+        if (targets.size == 1 && targets[0].first == "live manifest") return probeManifestSegment(p, targets[0].second)
         return null
+    }
+
+    private fun probeManifestSegment(p: ClientProfile, manifestUrl: String): String? = try {
+        fun get(url: String, range: Boolean): Pair<Int, String> {
+            val req = Request.Builder().url(url).header("User-Agent", p.userAgent)
+                .apply { if (range) header("Range", "bytes=0-1") }.build()
+            return probeHttp.newCall(req).execute().use { it.code to (if (range) "" else it.body?.string().orEmpty()) }
+        }
+        fun firstUrl(text: String, base: String): String? = text.lineSequence().map { it.trim() }
+            .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+            ?.let { runCatching { base.toHttpUrl().resolve(it)?.toString() }.getOrNull() }
+        val master = get(manifestUrl, false)
+        val variant = firstUrl(master.second, manifestUrl)
+        val media = if (variant != null && master.second.contains("#EXT-X-STREAM-INF")) get(variant, false) else null
+        val segment = if (media != null) firstUrl(media.second, variant!!) else variant
+        if (segment == null) null else get(segment, true).first.let { if (it == 200 || it == 206) null else "live segment refused (HTTP $it)" }
+    } catch (e: InterruptedException) {
+        throw e
+    } catch (e: Exception) {
+        "live segment not reachable (${e.javaClass.simpleName})"
     }
 
     private fun randomNonce(length: Int): String = buildString(length) { repeat(length) { append(NONCE_ALPHABET[Random.nextInt(NONCE_ALPHABET.length)]) } }

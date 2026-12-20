@@ -58,3 +58,22 @@ data class StreamInfoResult(
      */
     val sourceClient: String? = null
 )
+
+/**
+ * True when these links can become a picture the player can start: a manifest, a muxed stream, or a video-only stream
+ * with an audio stream to go with it. Any container or codec counts. A source whose answer fails this is treated as
+ * "refused" and the next source is asked, instead of the player ending on "No playable stream found".
+ */
+fun StreamInfoResult.hasPlayableLinks(): Boolean =
+    !hlsUrl.isNullOrBlank() || !dashUrl.isNullOrBlank() ||
+        videoStreams.any { !it.isVideoOnly } ||
+        (videoStreams.any { it.isVideoOnly } && audioStreams.isNotEmpty())
+
+/** One short line saying what a source gave (for Diagnostics), e.g. "video WEBM/av01 x6, audio WEBMA x2, no manifest". */
+fun StreamInfoResult.describeLinks(): String {
+    val v = videoStreams.groupingBy { it.format + "/" + (it.codec?.substringBefore('.') ?: "?") }.eachCount()
+        .entries.joinToString { "${it.key} x${it.value}" }.ifEmpty { "none" }
+    val a = audioStreams.groupingBy { it.format }.eachCount().entries.joinToString { "${it.key} x${it.value}" }.ifEmpty { "none" }
+    val m = listOfNotNull(hlsUrl?.let { "hls" }, dashUrl?.let { "dash" }).joinToString().ifEmpty { "no manifest" }
+    return "video $v; audio $a; $m"
+}

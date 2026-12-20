@@ -45,15 +45,24 @@ fun selectVideoAtHeight(videoStreams: List<VideoStreamOption>, height: Int): Vid
         .sortedByDescending { if (it.format.contains("MPEG_4", ignoreCase = true)) 1 else 0 }
         .firstOrNull()
 
-/** Highest-height MPEG-4 video-only stream at or below 1080p, for automatic (non-fixed)
- *  quality selection — a hard cap, since higher usually means VP9/AV1 the device may not
- *  decode as reliably, and 1080p is already more than enough for a phone/PIP window. */
-fun selectAutoVideo(videoStreams: List<VideoStreamOption>, maxHeight: Int? = null): VideoStreamOption? {
-    val mp4 = videoStreams.filter { it.isVideoOnly && it.format.contains("MPEG_4", ignoreCase = true) && it.height in 1..AUTO_MAX_HEIGHT }
+/** Highest-height video-only stream at or below 1080p for automatic (non-fixed) quality. MPEG-4 (H.264) is the
+ *  first choice because every phone decodes it; when the source gives none (YouTube now often offers only WebM:
+ *  VP9/AV1), any stream the phone can decode ([canDecode]) is used instead of giving up. */
+fun selectAutoVideo(
+    videoStreams: List<VideoStreamOption>,
+    maxHeight: Int? = null,
+    canDecode: (VideoStreamOption) -> Boolean = { true },
+): VideoStreamOption? {
+    val usable = videoStreams.filter { it.isVideoOnly && it.height in 1..AUTO_MAX_HEIGHT && canDecode(it) }
+    val mp4 = usable.filter { it.format.contains("MPEG_4", ignoreCase = true) }
+    val pool = mp4.ifEmpty { usable }.ifEmpty {
+        // Everything on offer is above 1080p: take the smallest decodable one rather than nothing.
+        return videoStreams.filter { it.isVideoOnly && it.height > 0 && canDecode(it) }.minByOrNull { it.height }
+    }
     val cap = minOf(maxHeight ?: AUTO_MAX_HEIGHT, AUTO_MAX_HEIGHT)
     // Highest stream within the cap; if a network cap is below everything on offer (e.g. a
     // 360p cap on a video whose smallest MP4 is 480p) take the smallest stream instead of none.
-    return mp4.filter { it.height <= cap }.maxByOrNull { it.height } ?: mp4.minByOrNull { it.height }
+    return pool.filter { it.height <= cap }.maxByOrNull { it.height } ?: pool.minByOrNull { it.height }
 }
 
 private const val AUTO_MAX_HEIGHT = 1080
@@ -68,7 +77,11 @@ private const val AUTO_MAX_HEIGHT = 1080
  * Caption/translation selection isn't part of this — that's applied to whichever MediaSource
  * is actually built from the winning plan, since captions don't change which stream wins.
  */
-fun buildStreamPlans(info: StreamInfoResult, options: PlaybackOptions): List<StreamPlan> {
+fun buildStreamPlans(
+    info: StreamInfoResult,
+    options: PlaybackOptions,
+    canDecode: (VideoStreamOption) -> Boolean = { true },
+): List<StreamPlan> {
     val bestAudio = selectBestAudio(info.audioStreams)
 
     if (options.audioOnly) {
@@ -98,9 +111,14 @@ fun buildStreamPlans(info: StreamInfoResult, options: PlaybackOptions): List<Str
         info.dashUrl?.let { plans += StreamPlan.Dash(it) }
     }
 
-    val autoVideo = selectAutoVideo(info.videoStreams, options.maxHeight)
+    val autoVideo = selectAutoVideo(info.videoStreams, options.maxHeight, canDecode)
     if (autoVideo != null && bestAudio != null) {
         plans += StreamPlan.VideoPlusAudio(autoVideo.url, bestAudio.url)
+        // A second pair in a different format, tried if the first one fails to start (a codec this phone only
+        // pretends to decode, a link that is refused).
+        fun family(v: VideoStreamOption) = v.codec?.substringBefore('.')?.lowercase() ?: v.format
+        val other = selectAutoVideo(info.videoStreams.filter { family(it) != family(autoVideo) }, options.maxHeight, canDecode)
+        if (other != null) plans += StreamPlan.VideoPlusAudio(other.url, bestAudio.url)
     }
 
     info.videoStreams.firstOrNull { !it.isVideoOnly }?.let { plans += StreamPlan.Progressive(it.url) }

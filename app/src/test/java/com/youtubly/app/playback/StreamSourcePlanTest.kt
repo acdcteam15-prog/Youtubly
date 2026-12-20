@@ -4,6 +4,7 @@ import com.youtubly.app.domain.model.AudioStreamOption
 import com.youtubly.app.domain.model.StreamInfoResult
 import com.youtubly.app.domain.model.Video
 import com.youtubly.app.domain.model.VideoStreamOption
+import com.youtubly.app.domain.model.hasPlayableLinks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -243,5 +244,49 @@ class StreamSourcePlanTest {
         )
         val plans = buildStreamPlans(info, PlaybackOptions(maxHeight = 360))
         assertEquals(StreamPlan.VideoPlusAudio("360p.url", "a.url"), plans.first())
+    }
+
+    // --- WebM-only answers (the "No playable stream found" bug) ---
+
+    private val webmOnly = infoWith(
+        videoStreams = listOf(
+            VideoStreamOption("vp9.url", "720p", "WEBM", isVideoOnly = true, codec = "vp9"),
+            VideoStreamOption("av1.url", "1080p", "WEBM", isVideoOnly = true, codec = "av01.0.08M.08")
+        ),
+        audioStreams = listOf(AudioStreamOption("opus.url", 128, "WEBMA"))
+    )
+
+    @Test
+    fun `a WebM-only answer still gives a video plus audio plan`() {
+        val plans = buildStreamPlans(webmOnly, PlaybackOptions())
+        assertEquals("av1.url", (plans.first() as StreamPlan.VideoPlusAudio).videoUrl)
+        // and a second pair in the other format as a fallback
+        assertEquals(2, plans.size)
+    }
+
+    @Test
+    fun `streams the phone cannot decode are not chosen`() {
+        val plans = buildStreamPlans(webmOnly, PlaybackOptions()) { it.codec?.startsWith("av01") != true }
+        assertEquals("vp9.url", (plans.first() as StreamPlan.VideoPlusAudio).videoUrl)
+    }
+
+    @Test
+    fun `MPEG_4 is still preferred when both formats exist`() {
+        val mixed = webmOnly.copy(videoStreams = webmOnly.videoStreams + VideoStreamOption("mp4.url", "480p", "MPEG_4", true, "avc1.4d401e"))
+        assertEquals("mp4.url", (buildStreamPlans(mixed, PlaybackOptions()).first() as StreamPlan.VideoPlusAudio).videoUrl)
+    }
+
+    @Test
+    fun `hasPlayableLinks accepts any container and rejects video without audio`() {
+        assertTrue(webmOnly.hasPlayableLinks())
+        assertTrue(!webmOnly.copy(audioStreams = emptyList()).hasPlayableLinks())
+        assertTrue(infoWith(hlsUrl = "https://x/m.m3u8").hasPlayableLinks())
+        assertTrue(!infoWith().hasPlayableLinks())
+    }
+
+    @Test
+    fun `every answer hasPlayableLinks accepts produces at least one plan`() {
+        listOf(webmOnly, infoWith(hlsUrl = "h"), infoWith(videoStreams = listOf(VideoStreamOption("m", "360p", "MPEG_4", false))))
+            .forEach { assertTrue(it.hasPlayableLinks() && buildStreamPlans(it, PlaybackOptions()).isNotEmpty()) }
     }
 }

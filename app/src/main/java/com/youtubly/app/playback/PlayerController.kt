@@ -1,5 +1,6 @@
 package com.youtubly.app.playback
 
+import com.youtubly.app.domain.model.describeLinks
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -704,7 +705,7 @@ class PlayerController @Inject constructor(
         currentOptions = options
         _nowPlayingId.value = info.video.id
         val candidates = buildCandidates(info, options)
-        if (candidates.isEmpty()) error("No playable stream found for this video")
+        if (candidates.isEmpty()) error("No playable stream found for this video (${info.describeLinks()})")
         Log.d(TAG, "Playing '${info.video.title}' with ${candidates.size} candidate source(s), options=$options")
         pendingFallbacks = candidates.drop(1).toMutableList()
         resumePositionMs = startPositionMs
@@ -1060,7 +1061,7 @@ class PlayerController @Inject constructor(
         fun item(url: String) = MediaItem.Builder().setUri(url).setMediaMetadata(metadata).build()
         fun progressive(url: String) = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item(url))
 
-        val list = buildStreamPlans(info, options).map { plan ->
+        val list = buildStreamPlans(info, options, ::deviceCanDecode).map { plan ->
             when (plan) {
                 is StreamPlan.Progressive -> progressive(plan.url)
                 is StreamPlan.VideoPlusAudio -> MergingMediaSource(progressive(plan.videoUrl), progressive(plan.audioUrl))
@@ -1087,6 +1088,22 @@ class PlayerController @Inject constructor(
         }
     }
 
+
+    /** Whether this phone has a decoder for the stream's codec (unknown codec = assume yes and let the fallbacks cover it). */
+    private fun deviceCanDecode(v: com.youtubly.app.domain.model.VideoStreamOption): Boolean {
+        val codec = v.codec?.lowercase() ?: return true
+        val mime = when {
+            codec.startsWith("av01") -> "video/av01"
+            codec.startsWith("vp09") || codec.startsWith("vp9") -> "video/x-vnd.on2.vp9"
+            codec.startsWith("avc1") -> "video/avc"
+            codec.startsWith("hev1") || codec.startsWith("hvc1") -> "video/hevc"
+            else -> return true
+        }
+        return runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+                .any { !it.isEncoder && it.supportedTypes.any { t -> t.equals(mime, ignoreCase = true) } }
+        }.getOrDefault(true)
+    }
 
     private fun headersFor(url: String): Map<String, String> = com.youtubly.app.core.StreamHeaders.forUrl(url)
 

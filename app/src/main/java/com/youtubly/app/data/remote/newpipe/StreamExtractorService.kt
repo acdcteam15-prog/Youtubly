@@ -10,6 +10,8 @@ import com.youtubly.app.domain.model.PreviewFrameSet
 import com.youtubly.app.domain.model.StreamInfoResult
 import com.youtubly.app.domain.model.Video
 import com.youtubly.app.domain.model.VideoStreamOption
+import com.youtubly.app.domain.model.describeLinks
+import com.youtubly.app.domain.model.hasPlayableLinks
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.StreamingService
 import kotlinx.serialization.json.put
@@ -50,7 +52,7 @@ class StreamExtractorService @Inject constructor(
         var libraryError: Exception? = null
         if (!nativeFirst) {
             try {
-                return extractWithNewPipe(videoUrl).also { extractorBrokenAtMs = 0L }
+                return extractPlayable(videoUrl)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
                 libraryError = e
@@ -64,7 +66,7 @@ class StreamExtractorService @Inject constructor(
         if (libraryAllowed && libraryError == null) {
             // Native client came first and had nothing: the library gets its turn (and gives its own error).
             try {
-                return extractWithNewPipe(videoUrl).also { extractorBrokenAtMs = 0L }
+                return extractPlayable(videoUrl)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
                 libraryError = e
@@ -92,6 +94,17 @@ class StreamExtractorService @Inject constructor(
             null
         }.orEmpty().filter { it.id != info.video.id }.take(MAX_RELATED)
         return if (related.isEmpty()) info else info.copy(relatedVideos = related)
+    }
+
+    /** The library's answer, but only when it holds links the player can use; otherwise it counts as a failure. */
+    private fun extractPlayable(videoUrl: String): StreamInfoResult {
+        val info = extractWithNewPipe(videoUrl)
+        if (!info.hasPlayableLinks()) {
+            extractorBrokenAtMs = System.currentTimeMillis()
+            throw IllegalStateException("The extractor gave no usable links (${info.describeLinks()})")
+        }
+        extractorBrokenAtMs = 0L
+        return info
     }
 
     private fun extractWithNewPipe(videoUrl: String): StreamInfoResult {

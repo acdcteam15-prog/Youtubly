@@ -137,4 +137,13 @@ class NativePlayerClientTest {
         assertEquals(3, r.problems.size)
         assertTrue(r.problems[0], r.problems[0].contains("HTTP 500"))
     }
+
+    @Test fun anAnswerWithVideoButNoAudioIsSkippedForTheNextProfile() {
+        val noAudio = """{"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"jNQXAC9IVRw","title":"t","author":"a","lengthSeconds":"19"},
+            "streamingData":{"adaptiveFormats":[{"url":"https://rr1.googlevideo.com/videoplayback?itag=248","mimeType":"video/webm; codecs=\"vp9\"","height":720}]}}"""
+        val fake = Fake({ req, _ -> if (req.url.host == "www.youtube.com") noAudio else ok }, { 206 })
+        val r = NativePlayerClient(fake.client()).resolve("jNQXAC9IVRw", ClientProfiles.DEFAULTS)
+        assertEquals("visionos-app", r.profile?.id)
+        assertTrue(r.problems.first(), r.problems.first().contains("no usable links"))
+    }
 }
