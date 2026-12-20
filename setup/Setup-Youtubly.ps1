@@ -30,6 +30,74 @@ function Prompt([string]$text) {
     return (Read-Host '>')
 }
 
+# ---------------------------------------------------------------- automatic version and update notes
+# Nothing is asked any more. The newest section of CHANGES.md ("## 2.0.3") is the single source:
+#   - its heading is the visible version number (written into version.properties when it is newer),
+#   - its top-level bullets, shortened, are the text shown in the app's update screen.
+function Read-TopChange {
+    $result = @{ Version = ''; Notes = '' }
+    $f = Join-Path $Root 'CHANGES.md'
+    if (-not (Test-Path $f)) { return $result }
+    $inTop = $false
+    $items = New-Object System.Collections.Generic.List[string]
+    foreach ($line in (Get-Content $f -Encoding UTF8)) {
+        if ($line -match '^##\s+v?(\d+(?:\.\d+)+)\s*$') {
+            if ($inTop) { break }
+            $inTop = $true
+            $result.Version = $Matches[1]
+            continue
+        }
+        if (-not $inTop) { continue }
+        if ($line -match '^- (.+)$') { $items.Add($Matches[1].Trim()) }
+        elseif ($line -match '^\s+\S' -and $items.Count -gt 0) { $items[$items.Count - 1] += ' ' + $line.Trim() }   # wrapped line
+    }
+    $bullets = New-Object System.Collections.Generic.List[string]
+    foreach ($t in $items) {
+        $t = $t -replace '\*\*', '' -replace '`', '' -replace '\[([^\]]+)\]\([^)]*\)', '$1' -replace '"', "'"
+        $t = $t.Trim()
+        # keep the first sentence (up to 140 characters) so the update screen stays short
+        $m = [regex]::Match($t, '^(.{20,140}?[.!?])(\s|$)')
+        if ($m.Success) { $t = $m.Groups[1].Value }
+        elseif ($t.Length -gt 140) { $t = $t.Substring(0, 140).TrimEnd() + '...' }
+        if ($t) { $bullets.Add("- $t") }
+    }
+    if ($bullets.Count -gt 0) { $result.Notes = (($bullets | Select-Object -First 6) -join "`n") }
+    return $result
+}
+
+function Compare-Version([string]$a, [string]$b) {
+    $pa = @($a.Split('.') | ForEach-Object { [int]$_ })
+    $pb = @($b.Split('.') | ForEach-Object { [int]$_ })
+    $n = [Math]::Max($pa.Count, $pb.Count)
+    for ($i = 0; $i -lt $n; $i++) {
+        $x = 0; $y = 0
+        if ($i -lt $pa.Count) { $x = $pa[$i] }
+        if ($i -lt $pb.Count) { $y = $pb[$i] }
+        if ($x -ne $y) { return [Math]::Sign($x - $y) }
+    }
+    return 0
+}
+
+# Returns the update notes. Raises the visible version when CHANGES.md is ahead of version.properties.
+function Apply-AutoRelease {
+    $top = Read-TopChange
+    $vp = Join-Path $Root 'version.properties'
+    if ($top.Version -and (Test-Path $vp)) {
+        $text = Get-Content $vp -Raw
+        if ($text -match '(?m)^versionName=(.+)$') {
+            $cur = $Matches[1].Trim()
+            if ((Compare-Version $top.Version $cur) -gt 0) {
+                Set-Content -Path $vp -Value ($text -replace '(?m)^versionName=.+$', "versionName=$($top.Version)") -NoNewline
+                Ok "Version $cur -> $($top.Version) (from CHANGES.md)"
+            } else {
+                Ok "Version $cur"
+            }
+        }
+    }
+    if ($top.Notes) { return $top.Notes }
+    return 'Improvements and fixes'
+}
+
 function Ask([string]$q, [string]$default = '') {
     $suffix = ''
     if ($default) { $suffix = " [$default]" }
@@ -393,7 +461,8 @@ function Do-Everything {
     Remove-ForeignSources
     Ensure-Repo
     Ensure-Signing $false
-    $notes = Ask "What's new? (shown in the app's update screen)" 'First build from GitHub'
+    $notes = Apply-AutoRelease
+    if ($notes -eq 'Improvements and fixes') { $notes = 'First build from GitHub' }
     Run-Release $notes
 }
 
@@ -404,15 +473,7 @@ function Do-Rebuild {
     Step "Sending your changes to GitHub ($($script:Repo))"
     Ensure-GitIdentity
 
-    $vp = Join-Path $Root 'version.properties'
-    if (Test-Path $vp) {
-        $text = Get-Content $vp -Raw
-        if ($text -match '(?m)^versionName=(.+)$') {
-            $cur = $Matches[1].Trim()
-            $new = Ask "Visible version number (Enter keeps it)" $cur
-            if ($new -ne $cur) { Set-Content -Path $vp -Value ($text -replace '(?m)^versionName=.+$', "versionName=$new") -NoNewline }
-        }
-    }
+    $autoNotes = Apply-AutoRelease
 
     Say "   Working folder: $Root" 'Gray'
     & git config core.autocrlf false
@@ -426,12 +487,13 @@ function Do-Rebuild {
     if ($changed) {
         Say "   $($files.Count) changed file(s) will be sent, for example:" 'Gray'
         $files | Select-Object -First 8 | ForEach-Object { Say "     $_" 'Gray' }
-        $notes = Ask 'What changed? (shown in the update screen)' 'Improvements and fixes'
+        $notes = $autoNotes
         [void](Commit-All $notes)
     } else {
         Say '   No changes found in this folder compared with GitHub.' 'Yellow'
         Say '   If you just unzipped a new version, make sure it was unzipped INTO THE FOLDER ABOVE (replace all files).' 'Yellow'
-        $notes = Ask 'Notes for this build' 'Rebuild'
+        $notes = $autoNotes
+        if ($notes -eq 'Improvements and fixes') { $notes = 'Rebuild' }
     }
     & git push origin main
     if ($LASTEXITCODE -ne 0) { throw 'Could not send the changes to GitHub.' }

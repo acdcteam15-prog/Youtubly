@@ -15,6 +15,19 @@ object StreamHeaders {
      */
     @Volatile var visionOsUserAgent: String? = null
 
+    /** User-Agent of the profile that produced the current links, by the client name in the link ("c=IOS"). */
+    private val nativeUserAgents = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Forgets every registered client (tests). */
+    fun resetNative() = nativeUserAgents.clear()
+
+    /** Called by the built-in player client after its links passed the check, so playback and downloads match. */
+    fun registerNative(clientName: String, userAgent: String) {
+        nativeUserAgents[clientName.uppercase()] = userAgent
+        // The producer app's links carry the short name of the iOS family.
+        if (clientName.equals("IOS_PRODUCER", ignoreCase = true)) nativeUserAgents["IOS"] = userAgent
+    }
+
     /** Looks up the extractor library's own user-agent for a client; replaced in tests. */
     @Volatile var extractorUserAgent: (method: String) -> String? = { method ->
         runCatching {
@@ -36,7 +49,14 @@ object StreamHeaders {
 
     fun clientOf(url: String): String? = CLIENT_REGEX.find(url)?.groupValues?.get(1)?.uppercase()
 
-    fun forUrl(url: String): Map<String, String> = when (clientOf(url)) {
+    fun forUrl(url: String): Map<String, String> = forClient(clientOf(url))
+
+    private fun forClient(client: String?): Map<String, String> {
+        client?.let { nativeUserAgents[it] }?.let { return mapOf("User-Agent" to it) }
+        return builtInFor(client)
+    }
+
+    private fun builtInFor(client: String?): Map<String, String> = when (client) {
         "ANDROID_VR" -> mapOf("User-Agent" to ANDROID_VR_UA)
         "ANDROID" -> mapOf("User-Agent" to (extractorUserAgent("getAndroidUserAgent") ?: ANDROID_VR_UA))
         "IOS" -> mapOf("User-Agent" to (extractorUserAgent("getIosUserAgent") ?: IOS_UA))

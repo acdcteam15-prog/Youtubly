@@ -19,9 +19,12 @@ class ClientProfilesTest {
 
     @Test fun builtInProfilesAreVisionOsAndComplete() {
         val d = ClientProfiles.DEFAULTS
-        assertEquals(listOf("visionos-web", "visionos-app"), d.map { it.id })
-        assertTrue(d.all { it.clientName == "VISIONOS" && it.clientId == "101" && it.userAgent.isNotBlank() })
+        assertEquals(listOf("visionos-web", "visionos-app", "ios-producer"), d.map { it.id })
+        assertTrue(d.take(2).all { it.clientName == "VISIONOS" && it.clientId == "101" && it.userAgent.isNotBlank() })
         assertEquals(ClientProfile.Host.GAPIS, d[1].host)
+        // The kids-video client comes last and is the only one that is not visionOS.
+        assertEquals("IOS_PRODUCER", d[2].clientName)
+        assertEquals("92", d[2].clientId)
         assertTrue(d[1].appStyle && !d[0].appStyle)
     }
 
@@ -30,14 +33,14 @@ class ClientProfilesTest {
         assertEquals(2, list.size)
         assertEquals("1.05", list[0].clientVersion)
         val merged = ClientProfiles.merge(list)
-        assertEquals(listOf("visionos-web", "visionos-app"), merged.map { it.id })
+        assertEquals(listOf("visionos-web", "visionos-app", "ios-producer"), merged.map { it.id })
         assertEquals("1.05", merged[0].clientVersion)
     }
 
     @Test fun mergeKeepsBuiltInProfilesTheDownloadDoesNotMention() {
         val onlyOne = ClientProfiles.decode(good).take(1)
         val merged = ClientProfiles.merge(onlyOne)
-        assertEquals(listOf("visionos-web", "visionos-app"), merged.map { it.id })
+        assertEquals(listOf("visionos-web", "visionos-app", "ios-producer"), merged.map { it.id })
         assertEquals("1.05", merged[0].clientVersion)   // downloaded one
         assertEquals("1.04", merged[1].clientVersion)   // built-in one
     }
@@ -71,6 +74,7 @@ class ClientProfilesTest {
         assumeTrue("no youtube-clients.json next to the project", file != null)
         val list = ClientProfiles.decode(file!!.readText())
         assertTrue("the app rejected profiles in youtube-clients.json", list.size >= 2)
-        assertTrue(list.all { it.clientName == "VISIONOS" })
+        assertTrue(list.all { it.clientName == "VISIONOS" || it.clientName == "IOS_PRODUCER" })
+        assertEquals("the kids-video client must be in the committed list", true, list.any { it.id == "ios-producer" })
     }
 }

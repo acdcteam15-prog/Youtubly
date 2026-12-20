@@ -1,4 +1,11 @@
-## 1.2.6
+## 2.0.3
+- **Fixed "This video isn't available" on children's videos.** YouTube does not give "made for kids" videos to the visionOS client that 2.0.2 used, so they failed while other videos played.
+- Youtubly now also has the client that yt-dlp uses for exactly those videos (the iOS producer app profile). It is tried automatically when the first two are refused, and its links are checked before use like the others.
+- Normal videos are unchanged and keep the visionOS client, because the new one only offers H.264/AAC.
+- Playback and downloads send the same User-Agent that the links were checked with, for every client.
+- The daily "Refresh YouTube clients" workflow now keeps this profile up to date as well.
+
+## 2.0.2
 - **Playback no longer depends on the browser.** The "Watch in YouTube's own player" page is gone. Videos always play in
   Youtubly's own player with all its features (SponsorBlock, blur, music remover, background audio, downloads...).
 - Why videos failed: YouTube now refuses the Android VR and iOS clients that the backup used (they need a proof-of-origin

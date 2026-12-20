@@ -14,8 +14,9 @@ import kotlinx.serialization.json.jsonObject
  * details from time to time; keeping them as data (not code) means a change is a small file edit that the app picks
  * up by itself (see [ClientProfileStore]) rather than a new APK.
  *
- * Only clients that need no "proof of origin" token and no JavaScript player are listed: the visionOS app client is
- * the one that currently qualifies (the Android VR and iOS clients now need a token and are answered with 403).
+ * Only clients that need no "proof of origin" token and no JavaScript player are listed: the visionOS app client
+ * (and, for "made for kids" videos, the iOS producer client). The Android VR and iOS clients now need a token and are
+ * answered with 403.
  */
 data class ClientProfile(
     val id: String,
@@ -50,6 +51,7 @@ object ClientProfiles {
      *
      * 1. "visionos-web": exactly what yt-dlp sends for the visionOS client (the default of the most-used downloader).
      * 2. "visionos-app": exactly what NewPipe's extractor sends for it.
+     * 3. "ios-producer": exactly what yt-dlp sends for it; the only one of these that serves "made for kids" videos.
      */
     val DEFAULTS: List<ClientProfile> = listOf(
         ClientProfile(
@@ -63,6 +65,14 @@ object ClientProfiles {
             host = ClientProfile.Host.GAPIS,
             deviceMake = "Apple", deviceModel = "RealityDevice17,1", osName = "visionOS", osVersion = "26.6.0.23O770",
             clientScreen = "WATCH", platform = "MOBILE", appStyle = true,
+        ),
+        // YouTube does not serve "made for kids" videos to the visionOS client. yt-dlp uses this one for them: it needs
+        // no token and no JavaScript, and only offers H.264/AAC, which is why it is tried after the visionOS ones.
+        ClientProfile(
+            id = "ios-producer", clientName = "IOS_PRODUCER", clientVersion = "0.147.945", clientId = "92",
+            userAgent = "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+            host = ClientProfile.Host.WWW,
+            deviceMake = "Apple", deviceModel = "iPhone16,2", osName = "iPhone", osVersion = "18.3.2.22D82",
         ),
     )
 

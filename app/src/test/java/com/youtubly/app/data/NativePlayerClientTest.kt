@@ -52,6 +52,17 @@ class NativePlayerClientTest {
         assertTrue(r.problems.isEmpty())
     }
 
+    @Test fun kidsVideoFallsThroughToTheIosProducerProfile() {
+        // YouTube refuses both visionOS profiles for a "made for kids" video; only the producer client gets links.
+        val fake = Fake({ req, body -> if (body.contains("IOS_PRODUCER")) ok else notAvailable }, { 206 })
+        val r = NativePlayerClient(fake.client()).resolve("jNQXAC9IVRw", ClientProfiles.DEFAULTS)
+        assertEquals("ios-producer", r.profile?.id)
+        assertEquals(2, r.problems.size)
+        val sent = fake.bodies.first { it.contains("IOS_PRODUCER") }
+        assertTrue(sent, sent.contains("\"clientVersion\":\"0.147.945\"") && sent.contains("\"osName\":\"iPhone\""))
+        assertTrue(fake.seen.any { it.header("X-YouTube-Client-Name") == "92" })
+    }
+
     @Test fun profileYouTubeRefusesIsSkippedForTheNext() {
         val fake = Fake({ req, _ -> if (req.url.host == "www.youtube.com") notAvailable else ok }, { 206 })
         val r = NativePlayerClient(fake.client()).resolve("jNQXAC9IVRw", ClientProfiles.DEFAULTS)
@@ -72,7 +83,7 @@ class NativePlayerClientTest {
         val fake = Fake({ _, _ -> notAvailable }, { 206 })
         val r = NativePlayerClient(fake.client()).resolve("jNQXAC9IVRw", ClientProfiles.DEFAULTS)
         assertNull(r.info)
-        assertEquals(2, r.problems.size)
+        assertEquals(3, r.problems.size)
     }
 
     @Test fun skippedProfilesAreNotAsked() {
@@ -123,7 +134,7 @@ class NativePlayerClientTest {
         }).build()
         val r = NativePlayerClient(client).resolve("jNQXAC9IVRw", ClientProfiles.DEFAULTS)
         assertNull(r.info)
-        assertEquals(2, r.problems.size)
+        assertEquals(3, r.problems.size)
         assertTrue(r.problems[0], r.problems[0].contains("HTTP 500"))
     }
 }

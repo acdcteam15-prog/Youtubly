@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-13",
+  "updated": "2026-12-20",
   "profiles": [
     {
       "id": "visionos-web",
@@ -28,6 +28,18 @@
       "clientScreen": "WATCH",
       "platform": "MOBILE",
       "appStyle": true
+    },
+    {
+      "id": "ios-producer",
+      "clientName": "IOS_PRODUCER",
+      "clientVersion": "0.147.945",
+      "clientId": "92",
+      "userAgent": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      "host": "www",
+      "deviceMake": "Apple",
+      "deviceModel": "iPhone16,2",
+      "osName": "iPhone",
+      "osVersion": "18.3.2.22D82"
     }
   ]
 }

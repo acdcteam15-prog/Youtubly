@@ -26,6 +26,24 @@ YTDLP = """
     'mweb': {'INNERTUBE_CONTEXT': {'client': {'clientName': 'MWEB'}}},
 """
 
+IOS_PRODUCER = """
+    'ios_producer': {
+        'INNERTUBE_CONTEXT': {
+            'client': {
+                'clientName': 'IOS_PRODUCER',
+                'clientVersion': '0.150.1',
+                'deviceMake': 'Apple',
+                'deviceModel': 'iPhone16,2',
+                'userAgent': 'com.google.ios.youtubeproducer/0.150.1 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
+                'osName': 'iPhone',
+                'osVersion': '18.3.2.22D82',
+            },
+        },
+        'INNERTUBE_CONTEXT_CLIENT_NAME': 92,
+        'REQUIRE_JS_PLAYER': False,
+    },
+"""
+
 NEWPIPE = """
     static final String VISIONOS_CLIENT_ID = "101";
     static final String VISIONOS_CLIENT_NAME = "VISIONOS";
@@ -55,6 +73,14 @@ class ClientsTest(unittest.TestCase):
         self.assertEqual(web["osVersion"], "26.7.1")
         self.assertEqual((app["id"], app["clientVersion"], app["host"], app["appStyle"]), ("visionos-app", "1.08", "gapis", True))
         self.assertEqual(app["userAgent"], "com.google.visionos.youtube/1.08(RealityDevice17,1; U; CPU visionOS 26_7_1 like Mac OS X; US)")
+
+    def test_reads_the_kids_video_client_last(self):
+        (self.dir / "base.py").write_text(YTDLP + IOS_PRODUCER)
+        web, app, kids = self.build()
+        self.assertEqual((kids["id"], kids["clientName"], kids["clientId"], kids["host"]), ("ios-producer", "IOS_PRODUCER", "92", "www"))
+        self.assertEqual(kids["clientVersion"], "0.150.1")
+        self.assertEqual(kids["osName"], "iPhone")
+        self.assertNotIn("appStyle", kids)
 
     def test_unreadable_source_keeps_previous_profile(self):
         previous = {"profiles": self.build()}

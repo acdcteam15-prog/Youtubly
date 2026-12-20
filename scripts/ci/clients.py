@@ -7,6 +7,7 @@ changes closely, so this reads the current values from both:
 
   visionos-web  <- yt-dlp           (yt_dlp/extractor/youtube/_base.py, the 'visionos' client)
   visionos-app  <- NewPipeExtractor (extractor/.../youtube/ClientsConstants.java)
+  ios-producer  <- yt-dlp           (the 'ios_producer' client, which serves the "made for kids" videos visionOS refuses)
 
 and writes them as JSON that the app downloads from this repository. A profile that cannot be read this time keeps
 its previous values, so a refactor upstream can never make the list shrink.
@@ -54,9 +55,9 @@ def block(text, start_pattern):
     return None
 
 
-def from_ytdlp(path):
+def from_ytdlp(path, key="visionos", profile_id="visionos-web"):
     text = Path(path).read_text(encoding="utf-8")
-    b = block(text, r"'visionos'\s*:\s*\{")
+    b = block(text, r"'%s'\s*:\s*\{" % key)
     if not b:
         return None
 
@@ -66,7 +67,7 @@ def from_ytdlp(path):
 
     cid = re.search(r"'INNERTUBE_CONTEXT_CLIENT_NAME'\s*:\s*(\d+)", b)
     p = {
-        "id": "visionos-web", "clientName": s("clientName"), "clientVersion": s("clientVersion"),
+        "id": profile_id, "clientName": s("clientName"), "clientVersion": s("clientVersion"),
         "clientId": cid.group(1) if cid else None, "userAgent": s("userAgent"), "host": "www",
         "deviceMake": s("deviceMake"), "deviceModel": s("deviceModel"), "osName": s("osName"), "osVersion": s("osVersion"),
     }
@@ -96,7 +97,12 @@ def from_newpipe(path):
 def build(ytdlp, newpipe, previous):
     old = {p["id"]: p for p in previous.get("profiles", []) if isinstance(p, dict) and "id" in p}
     fresh = []
-    for source, reader in ((ytdlp, from_ytdlp), (newpipe, from_newpipe)):
+    readers = (
+        (ytdlp, from_ytdlp),
+        (newpipe, from_newpipe),
+        (ytdlp, lambda path: from_ytdlp(path, "ios_producer", "ios-producer")),
+    )
+    for source, reader in readers:
         p = reader(source) if source and Path(source).exists() else None
         if p and valid(p):
             fresh.append(p)
@@ -105,7 +111,7 @@ def build(ytdlp, newpipe, previous):
     ids = {p["id"] for p in fresh}
     # Anything unreadable this time keeps its old values.
     fresh += [p for i, p in old.items() if i not in ids and valid(p)]
-    order = {"visionos-web": 0, "visionos-app": 1}
+    order = {"visionos-web": 0, "visionos-app": 1, "ios-producer": 2}
     return sorted(fresh, key=lambda p: order.get(p["id"], 9))
 
 

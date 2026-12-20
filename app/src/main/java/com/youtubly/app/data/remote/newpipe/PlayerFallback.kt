@@ -39,8 +39,10 @@ class PlayerFallback @Inject constructor(
             }
             return null
         }
-        profiles.markGood(profile.id)
+        // The kids-video helper is not made the first choice: it only serves H.264/AAC, so normal videos keep visionOS.
+        if (profile.clientName != "IOS_PRODUCER") profiles.markGood(profile.id)
         // The player and the downloader must use the same user-agent these links were checked with.
+        StreamHeaders.registerNative(profile.clientName, profile.userAgent)
         if (profile.clientName == "VISIONOS") StreamHeaders.visionOsUserAgent = profile.userAgent
         return info
     }

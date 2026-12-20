@@ -12,16 +12,25 @@ class StreamHeadersTest {
 
     @Before fun setUp() {
         StreamHeaders.visionOsUserAgent = null
+        StreamHeaders.resetNative()
         StreamHeaders.extractorUserAgent = { libraryAgents[it] }
         StreamHealth.clearAll()
     }
 
-    @After fun tearDown() { StreamHeaders.visionOsUserAgent = null; StreamHealth.clearAll() }
+    @After fun tearDown() { StreamHeaders.visionOsUserAgent = null; StreamHeaders.resetNative(); StreamHealth.clearAll() }
 
     @Test fun clientIsReadFromTheLink() {
         assertEquals("VISIONOS", StreamHeaders.clientOf("https://rr1.googlevideo.com/videoplayback?id=1&c=VISIONOS&itag=18"))
         assertEquals("IOS", StreamHeaders.clientOf("https://manifest.googlevideo.com/api/manifest/hls_playlist/c/IOS/id/1"))
         assertEquals(null, StreamHeaders.clientOf("https://rr1.googlevideo.com/videoplayback?id=1"))
+    }
+
+    @Test fun producerLinksGetTheProducerUserAgent() {
+        val ua = "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+        StreamHeaders.registerNative("IOS_PRODUCER", ua)
+        assertEquals(ua, StreamHeaders.forUrl("https://rr1.googlevideo.com/videoplayback?c=IOS&itag=18")["User-Agent"])
+        assertEquals(ua, StreamHeaders.forUrl("https://rr1.googlevideo.com/videoplayback?c=IOS_PRODUCER")["User-Agent"])
+        assertEquals(StreamHeaders.WEB_UA, StreamHeaders.forUrl("https://rr1.googlevideo.com/videoplayback?id=1")["User-Agent"])
     }
 
     @Test fun visionOsLinkGetsTheUserAgentThatFetchedIt() {
