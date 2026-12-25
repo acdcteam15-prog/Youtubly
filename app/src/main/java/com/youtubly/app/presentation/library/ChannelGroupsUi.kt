@@ -213,7 +213,7 @@ fun GroupFeedScreen(group: String, onBack: () -> Unit, onVideoClick: (Video) -> 
                 ui.channels == 0 -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                     Text("This group is empty. Open a channel and tap the group's chip to add it.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance())) {
                     if (ui.failed > 0) item {
                         Text(
                             "${ui.failed} of ${ui.channels} channels could not be loaded.",

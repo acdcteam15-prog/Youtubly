@@ -134,6 +134,11 @@ fun SearchScreen(
     // Only rows for what's actually in the box (the flow lags typing by ~150 ms).
     val liveRows = if (library.query == query.trim()) libraryRows else emptyList()
     val showSuggestions = focused && query.isNotBlank() && (suggestions.isNotEmpty() || liveRows.isNotEmpty())
+    // Back returns from results to your recent searches before it leaves the tab.
+    val playerCovering = com.youtubly.app.presentation.components.LocalPlayerCovering.current
+    androidx.activity.compose.BackHandler(enabled = state !is SearchUiState.Idle && !playerCovering()) {
+        query = ""; viewModel.clear(); focus.clearFocus()
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // ---- Search bar ----
@@ -283,10 +288,22 @@ fun SearchScreen(
                                 indicatorBelowStatusBar = false
                             ) {
                             val cols = rememberFeedColumns()
-                            LazyColumn(contentPadding = PaddingValues(bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance())) {
+                            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                            val nearEnd by remember {
+                                androidx.compose.runtime.derivedStateOf {
+                                    val info = listState.layoutInfo
+                                    info.totalItemsCount > 0 && (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4
+                                }
+                            }
+                            // Keyed on the loaded count too: filters can hide a whole page, which must not stop the paging.
+                            // With filters on, stop after a good number of results rather than paging for a rare match forever.
+                            androidx.compose.runtime.LaunchedEffect(nearEnd, s.videos.size) {
+                                if (nearEnd && (!filters.active || s.videos.size < 200)) viewModel.loadMore()
+                            }
+                            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance())) {
                                 item(key = "filters") { SearchFilterBar(filters, onChange = { filters = it }) }
                                 if (resultRows.isNotEmpty()) item(key = "library") { LibraryResultsCard(resultRows) }
-                                if (filtered.isEmpty()) item(key = "nofilter") {
+                                if (filtered.isEmpty() && !s.loadingMore) item(key = "nofilter") {
                                     Text(
                                         "No results match these filters.",
                                         style = MaterialTheme.typography.bodyMedium,
@@ -302,6 +319,7 @@ fun SearchScreen(
                                         compact = cols > 1
                                     )
                                 }
+                                if (s.loadingMore) item(key = "more") { com.youtubly.app.presentation.components.VideoCardSkeleton() }
                             }
                             }
                         }

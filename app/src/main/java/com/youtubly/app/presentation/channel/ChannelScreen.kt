@@ -93,7 +93,8 @@ fun ChannelScreen(
     var showSettings by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(channelUrl) { viewModel.load(channelUrl) }
-    androidx.activity.compose.BackHandler(enabled = search.open) { viewModel.closeSearch() }
+    val playerCovering = com.youtubly.app.presentation.components.LocalPlayerCovering.current
+    androidx.activity.compose.BackHandler(enabled = search.open && !playerCovering()) { viewModel.closeSearch() }
     val refreshing = state is ChannelUiState.Loading
 
     com.youtubly.app.presentation.components.Refreshable(

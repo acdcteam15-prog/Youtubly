@@ -39,6 +39,7 @@ class ChannelAutoDownloadWorker @AssistedInject constructor(
             val channel = channels.getChannel(AutoDownloadPlanner.urlForKey(key)).getOrNull() ?: continue
             val seen = seenStore.getString(key, null)?.split(',')?.filter { it.isNotBlank() }
             val plan = AutoDownloadPlanner.plan(channel.videos.take(10), seen)
+            var failed = emptySet<String>()
             if (plan.fresh.isNotEmpty()) {
                 val quality = when {
                     rule.audioOnly == true -> PlaylistDownloader.Quality.AUDIO
@@ -46,10 +47,14 @@ class ChannelAutoDownloadWorker @AssistedInject constructor(
                         .firstOrNull { it.maxHeight != null && it.maxHeight <= rule.qualityHeight } ?: PlaylistDownloader.Quality.P360
                     else -> PlaylistDownloader.Quality.P720
                 }
-                // A download batch is already running: leave these as "new" and try again next time.
-                if (!downloader.start("New from ${channel.name}", plan.fresh, quality)) continue
+                // One channel at a time. Without the waiting, only the first channel was served on each run.
+                downloader.awaitIdle()
+                // A playlist started by hand in the meantime: leave these as "new" and try again next time.
+                if (!downloader.start("New from ${channel.name}", plan.fresh, quality, quietIfNothingQueued = true)) continue
+                downloader.awaitIdle()
+                failed = downloader.lastFailedIds
             }
-            seenStore.edit().putString(key, plan.seenAfter.joinToString(",")).apply()
+            seenStore.edit().putString(key, plan.seenAfter.filterNot { it in failed }.joinToString(",")).apply()
         }
         return Result.success()
     }

@@ -194,6 +194,12 @@ fun HomeScreen(
                             }
                             LaunchedEffect(nearEnd, s.videos.size) { if (nearEnd) viewModel.loadMore() }
                             val cols = rememberFeedColumns()
+                            // Home tab tapped again: back to the top (the reload is handled above).
+                            val homeTaps by HomeRefresh.taps.collectAsStateWithLifecycle()
+                            var scrolledFor by remember { androidx.compose.runtime.mutableIntStateOf(homeTaps) }
+                            LaunchedEffect(homeTaps) {
+                                if (homeTaps != scrolledFor) { scrolledFor = homeTaps; listState.animateScrollToItem(0) }
+                            }
                             LazyColumn(state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance())) {
                                 resume?.takeIf { it.id != dismissedResume }?.let { r ->
                                     item(key = "resume_${r.id}") {

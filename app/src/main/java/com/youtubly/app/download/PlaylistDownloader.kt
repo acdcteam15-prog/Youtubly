@@ -56,10 +56,19 @@ class PlaylistDownloader @Inject constructor(
 
     val isRunning: Boolean get() = job?.isActive == true
 
+    /** Video ids the latest batch couldn't queue. */
+    @Volatile var lastFailedIds: Set<String> = emptySet()
+        private set
+
+    /** Waits until the current batch has been queued. */
+    suspend fun awaitIdle() { job?.join() }
+
     /** Starts queuing [videos]; false if another playlist is still being queued. */
-    fun start(title: String, videos: List<Video>, quality: Quality): Boolean {
+    fun start(title: String, videos: List<Video>, quality: Quality, quietIfNothingQueued: Boolean = false): Boolean {
         if (isRunning || videos.isEmpty()) return false
+        lastFailedIds = emptySet()
         job = scope.launch {
+            val failedIds = mutableSetOf<String>()
             var queued = 0; var skipped = 0; var failed = 0
             try {
                 val existing = downloads.observeDownloads().first()
@@ -70,13 +79,14 @@ class PlaylistDownloader @Inject constructor(
                     if (v.id in existing) { skipped++; return@forEachIndexed }
                     val info = getStreamInfo(v.url).getOrNull()
                     val option = info?.let { DownloadOptions.pickFor(DownloadOptions.build(it), quality.maxHeight) }
-                    if (info == null || option == null) { failed++; return@forEachIndexed }
+                    if (info == null || option == null) { failed++; failedIds += v.id; return@forEachIndexed }
                     runCatching {
                         startDownload(info.video.id, info.video.url, info.video.title, info.video.thumbnailUrl, option, info.video.uploaderUrl)
-                    }.onSuccess { queued++ }.onFailure { if (it is CancellationException) throw it else failed++ }
+                    }.onSuccess { queued++ }.onFailure { if (it is CancellationException) throw it else { failed++; failedIds += v.id } }
                     delay(250)   // be gentle with YouTube
                 }
-                toast(summary(queued, skipped, failed, stopped = false))
+                lastFailedIds = failedIds
+                if (queued > 0 || !quietIfNothingQueued) toast(summary(queued, skipped, failed, stopped = false))
             } catch (e: CancellationException) {
                 toast(summary(queued, skipped, failed, stopped = true))
                 throw e

@@ -76,9 +76,10 @@ class ChannelViewModel @Inject constructor(
 
     /** The video of this channel you stopped in the middle of (most recent first), for the Continue button. */
     val continueVideo: StateFlow<Video?> = kotlinx.coroutines.flow.combine(_uiState, videoRepository.observeHistoryEntries("")) { st, entries ->
-        val key = (st as? ChannelUiState.Success)?.channel?.url?.let { com.youtubly.app.blur.channelKeyOf(it) } ?: return@combine null
+        val name = (st as? ChannelUiState.Success)?.channel?.name?.trim()?.takeIf { it.isNotEmpty() } ?: return@combine null
+        // History keeps the channel's name, not its address.
         entries.firstOrNull { e ->
-            e.progress in 0.02f..0.9f && com.youtubly.app.blur.channelKeyOf(e.video.uploaderUrl) == key
+            e.progress in 0.02f..0.9f && e.video.uploaderName.trim().equals(name, ignoreCase = true)
         }?.video
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

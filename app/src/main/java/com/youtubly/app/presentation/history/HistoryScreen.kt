@@ -1,5 +1,6 @@
 package com.youtubly.app.presentation.history
 
+import kotlinx.coroutines.flow.collectLatest
 import com.youtubly.app.presentation.blur.BlurredAsyncImage
 
 import com.youtubly.app.presentation.components.adaptiveItems
@@ -110,14 +111,15 @@ fun HistoryScreen(
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
-        viewModel.results.collect { r ->
+        viewModel.results.collectLatest { r ->  // a newer removal replaces the older Undo bar
             if (snackbar.showSnackbar(r.message, actionLabel = "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
                 viewModel.undo(r.restore)
             }
         }
     }
     // Back leaves multi-select before it leaves the screen.
-    BackHandler(enabled = selecting) { viewModel.endSelection() }
+    val playerCovering = com.youtubly.app.presentation.components.LocalPlayerCovering.current
+    BackHandler(enabled = selecting && !playerCovering()) { viewModel.endSelection() }
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {

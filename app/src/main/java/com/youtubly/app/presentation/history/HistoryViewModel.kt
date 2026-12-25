@@ -56,7 +56,8 @@ class HistoryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun setQuery(q: String) { _query.value = q }
-    fun remove(videoId: String) { viewModelScope.launch { videoRepository.removeFromHistory(videoId) } }
+    /** Swipe to remove: same snackbar with Undo as the bulk cleanups. */
+    fun remove(videoId: String) = bulkRemove(listOf(videoId), what = "")
     fun clearAll() { viewModelScope.launch { videoRepository.clearHistory() } }
     fun setPaused(v: Boolean) { viewModelScope.launch { userPreferences.setPauseHistory(v) } }
 

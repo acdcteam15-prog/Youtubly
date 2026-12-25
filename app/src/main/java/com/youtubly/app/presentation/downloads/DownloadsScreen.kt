@@ -36,6 +36,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Downloading
@@ -75,6 +77,9 @@ import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.shimmer
 import com.youtubly.app.presentation.components.staggeredEntrance
 import com.youtubly.app.presentation.theme.BrandGradientH
+
+/** The search box appears once the Saved list is longer than this. */
+private const val SEARCH_FROM = 6
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -135,14 +140,33 @@ fun DownloadsScreen(
                 }
             }
         }
+        // Find a saved item by name (only worth the space once the list is long).
+        var find by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+        val searchable = (downloads?.size ?: 0) > SEARCH_FROM
+        if (searchable) {
+            androidx.compose.material3.OutlinedTextField(
+                value = find,
+                onValueChange = { find = it },
+                singleLine = true,
+                placeholder = { Text("Search saved") },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                trailingIcon = {
+                    if (find.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { find = "" }) { Icon(Icons.Rounded.Close, "Clear search") }
+                },
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)
+            )
+        }
+        val needle = if (searchable) find.trim() else ""
         AnimatedContent(
-            targetState = downloads,
+            targetState = downloads?.filter { needle.isEmpty() || it.title.contains(needle, ignoreCase = true) },
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             contentKey = { it == null || it.isEmpty() },
             label = "downloads"
         ) { list ->
             when {
                 list == null -> SkeletonFeed(count = 3)
+                list.isEmpty() && needle.isNotEmpty() -> EmptyState(Icons.Rounded.Search, "No matches", "Nothing saved matches \"$needle\".")
                 list.isEmpty() -> EmptyState(Icons.Rounded.DownloadForOffline, "No downloads yet", "Save videos or audio from the player to watch offline.")
                 else -> LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance()),
@@ -172,9 +196,19 @@ fun DownloadsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeRow(item: DownloadItem, stats: TransferStats? = null, queuedHint: String? = null, onDelete: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onEdit: () -> Unit, onOpen: () -> Unit) {
+    // Deleting removes the file for good, so it asks first (swipe and menu alike).
+    var confirmDelete by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val state = rememberSwipeToDismissBoxState(confirmValueChange = {
-        if (it == SwipeToDismissBoxValue.EndToStart) { onDelete(); true } else false
+        if (it == SwipeToDismissBoxValue.EndToStart) confirmDelete = true
+        false // the row springs back and leaves only once the delete is confirmed
     })
+    if (confirmDelete) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Delete download?") },
+        text = { Text(item.title, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Delete") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+    )
     SwipeToDismissBox(
         state = state,
         enableDismissFromStartToEnd = false,
@@ -189,7 +223,7 @@ private fun SwipeRow(item: DownloadItem, stats: TransferStats? = null, queuedHin
             ) { Icon(Icons.Rounded.Delete, "Delete", tint = Color.White) }
         }
     ) {
-        DownloadCard(item, stats, onPause, onResume, onOpen, onEdit = onEdit, onDelete = onDelete, queuedHint = queuedHint)
+        DownloadCard(item, stats, onPause, onResume, onOpen, onEdit = onEdit, onDelete = { confirmDelete = true }, queuedHint = queuedHint)
     }
 }
 
@@ -216,7 +250,13 @@ private fun DownloadCard(
             .bounceClick(
                 scaleDown = 0.98f,
                 onLongClick = { menuOpen = true },
-                onClick = { if (item.status == DownloadStatus.COMPLETED) onOpen() }
+                onClick = {
+                    when (item.status) {
+                        DownloadStatus.COMPLETED -> onOpen()
+                        DownloadStatus.FAILED, DownloadStatus.PAUSED -> onResume()
+                        else -> Unit
+                    }
+                }
             )
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -279,7 +319,7 @@ private fun DownloadCard(
                         )
                     }
                     DownloadStatus.COMPLETED -> StatusLabel(Icons.Rounded.CheckCircle, "Ready offline", MaterialTheme.colorScheme.tertiary)
-                    DownloadStatus.FAILED -> StatusLabel(Icons.Rounded.ErrorOutline, "Failed", MaterialTheme.colorScheme.error)
+                    DownloadStatus.FAILED -> StatusLabel(Icons.Rounded.ErrorOutline, "Failed · tap to retry", MaterialTheme.colorScheme.error)
                 }
             }
         }

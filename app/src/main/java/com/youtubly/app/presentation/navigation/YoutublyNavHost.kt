@@ -211,7 +211,8 @@ fun YoutublyNavHost(
     )
     androidx.compose.runtime.CompositionLocalProvider(
         com.youtubly.app.presentation.components.LocalOpenChannel provides { url: String -> playerSheet.collapse(); nav.navigate(Screen.Channel.createRoute(url)) },
-        com.youtubly.app.presentation.components.LocalMiniBarClearance provides miniClearance
+        com.youtubly.app.presentation.components.LocalMiniBarClearance provides miniClearance,
+        com.youtubly.app.presentation.components.LocalPlayerCovering provides { playerSheet.isExpanded }
     ) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Shared elements (card thumbnail → player) need every destination inside one scope.

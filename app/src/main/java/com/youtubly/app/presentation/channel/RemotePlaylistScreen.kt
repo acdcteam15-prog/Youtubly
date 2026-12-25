@@ -94,7 +94,8 @@ fun RemotePlaylistScreen(
     val context = LocalContext.current
     LaunchedEffect(playlistUrl) { viewModel.load(playlistUrl) }
     LaunchedEffect(Unit) { viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
-    androidx.activity.compose.BackHandler(enabled = ui.searchOpen) { viewModel.closeSearch() }
+    val playerCovering = com.youtubly.app.presentation.components.LocalPlayerCovering.current
+    androidx.activity.compose.BackHandler(enabled = ui.searchOpen && !playerCovering()) { viewModel.closeSearch() }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val p = ui.playlist

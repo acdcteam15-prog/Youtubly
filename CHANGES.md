@@ -1,3 +1,14 @@
+## 2.0.6
+- **A queued download no longer fails because its link expired.** Downloads that waited for Wi-Fi, night hours or the battery now fetch a new link and carry on.
+- **Automatic channel downloads now serve every channel on each run.** Only the first one was handled before, and a video that could not be queued was never tried again.
+- **Search loads more results as you scroll.** Back returns to your recent searches.
+- **Deleting a download now asks first.** Removing one history entry can be undone.
+- **Saved has a search box once it holds more than six items.** Tap a failed or paused download to start it again.
+- Fixed: the "Continue" button on a channel page never appeared.
+- Fixed: tapping Home again did not scroll to the top.
+- Fixed: Back could close a search behind the open player instead of minimising the player.
+- Fixed: the mini player covered the last item in Subscriptions and in channel groups.
+
 ## 2.0.5
 - **Background playback now repairs itself, even after the app is swiped away.** The repair used to live in the player screen, so without it playback ended at the first expired link. It now belongs to the app and its playback service.
 - **When a video stops, Youtubly gets new links, then tries other sources, then updates its engine.** It continues at the same second, keeps chapters and subtitles, and shows what it is doing over the video. A frozen connection is noticed after 25 seconds.

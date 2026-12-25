@@ -27,7 +27,12 @@ import javax.inject.Inject
 sealed interface SearchUiState {
     data object Idle : SearchUiState
     data object Loading : SearchUiState
-    data class Success(val query: String, val videos: List<Video>) : SearchUiState
+    data class Success(
+        val query: String,
+        val videos: List<Video>,
+        val next: Any? = null,
+        val loadingMore: Boolean = false
+    ) : SearchUiState
     data class Error(val message: String) : SearchUiState
 }
 
@@ -85,8 +90,8 @@ class SearchViewModel @Inject constructor(
         job?.cancel()
         job = viewModelScope.launch {
             _uiState.value = SearchUiState.Loading
-            _uiState.value = searchRepository.search(q).fold(
-                onSuccess = { SearchUiState.Success(q, it) },
+            _uiState.value = searchRepository.searchPage(q).fold(
+                onSuccess = { SearchUiState.Success(q, it.videos, it.next) },
                 onFailure = { SearchUiState.Error(it.readable()) }
             )
         }
@@ -102,10 +107,29 @@ class SearchViewModel @Inject constructor(
         job = viewModelScope.launch {
             _refreshing.value = true
             try {
-                searchRepository.search(cur.query).onSuccess { _uiState.value = SearchUiState.Success(cur.query, it) }
+                searchRepository.searchPage(cur.query).onSuccess { _uiState.value = SearchUiState.Success(cur.query, it.videos, it.next) }
             } finally {
                 _refreshing.value = false
             }
+        }
+    }
+
+    /** The next page of results, added under the ones on screen. */
+    fun loadMore() {
+        val cur = _uiState.value as? SearchUiState.Success ?: return
+        val next = cur.next ?: return
+        if (cur.loadingMore || _refreshing.value) return
+        _uiState.value = cur.copy(loadingMore = true)
+        job = viewModelScope.launch {
+            searchRepository.searchPage(cur.query, next).fold(
+                onSuccess = { page ->
+                    val known = cur.videos.mapTo(HashSet()) { it.id }
+                    val fresh = page.videos.filterNot { it.id in known }
+                    // A page with nothing new ends the list, so it is not asked for again and again.
+                    _uiState.value = cur.copy(videos = cur.videos + fresh, next = page.next.takeIf { fresh.isNotEmpty() }, loadingMore = false)
+                },
+                onFailure = { _uiState.value = cur.copy(next = null, loadingMore = false) }
+            )
         }
     }
 

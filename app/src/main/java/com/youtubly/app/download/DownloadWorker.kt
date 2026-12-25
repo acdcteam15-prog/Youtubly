@@ -26,6 +26,7 @@ class DownloadWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val okHttpClient: OkHttpClient,
     private val downloadDao: DownloadDao,
+    private val streamExtractorService: com.youtubly.app.data.remote.newpipe.StreamExtractorService,
     private val userPreferences: com.youtubly.app.data.local.datastore.UserPreferences
 ) : CoroutineWorker(appContext, params) {
 
@@ -44,12 +45,12 @@ class DownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val downloadId = inputData.getString(KEY_DOWNLOAD_ID) ?: return@withContext Result.failure()
-        val streamUrl = inputData.getString(KEY_STREAM_URL) ?: return@withContext Result.failure()
+        var streamUrl = inputData.getString(KEY_STREAM_URL) ?: return@withContext Result.failure()
         val title = inputData.getString(KEY_TITLE) ?: "download"
         val audioOnly = inputData.getBoolean(KEY_AUDIO_ONLY, false)
         val extension = inputData.getString(KEY_EXTENSION) ?: if (audioOnly) "m4a" else "mp4"
         // A retry (low battery pause) must continue the partial file, not start over.
-        val resume = inputData.getBoolean(KEY_RESUME, false) || runAttemptCount > 0
+        var resume = inputData.getBoolean(KEY_RESUME, false) || runAttemptCount > 0
         val entity = downloadDao.getById(downloadId) ?: return@withContext Result.failure() // deleted meanwhile
 
         // Battery rule: wait (queued) until charging or the level is back above the user's minimum.
@@ -72,8 +73,12 @@ class DownloadWorker @AssistedInject constructor(
             if (!resume) runCatching { outFile.delete() }
             downloadDao.updateFilePath(downloadId, outFile.absolutePath)
 
-            val audioUrl = inputData.getString(KEY_AUDIO_URL)
-            if (audioUrl == null) {
+            var audioUrl = inputData.getString(KEY_AUDIO_URL)
+            var refreshed = false
+            while (true) {
+              try {
+            val audio = audioUrl
+            if (audio == null) {
                 fetch(streamUrl, outFile, resume, downloadId, title, entity.progress, entity.totalBytes, 0, 100)
             } else {
                 // HD: video-only + audio, then a lossless remux into one MP4. Parts keep their own
@@ -82,11 +87,32 @@ class DownloadWorker @AssistedInject constructor(
                 val audioPart = File(dir, "${outFile.name}.audio.part")
                 if (!resume) { videoPart.delete(); audioPart.delete() }
                 fetch(streamUrl, videoPart, resume, downloadId, title, entity.progress, 0, 0, 85)
-                fetch(audioUrl, audioPart, resume, downloadId, title, 85, 0, 85, 97)
+                fetch(audio, audioPart, resume, downloadId, title, 85, 0, 85, 97)
                 if (isStopped) throw CancellationException("stopped")
                 Mp4Merger.merge(videoPart, audioPart, outFile)
                 videoPart.delete(); audioPart.delete()
                 downloadDao.updateRunning(downloadId, 100, outFile.length(), outFile.length())
+            }
+                break
+              } catch (e: LinkExpiredException) {
+                // A download that waited (Wi-Fi, night hours, battery) can outlive its link: get a new one, once.
+                if (refreshed) throw e
+                refreshed = true
+                val videoUrl = entity.videoUrl ?: "https://www.youtube.com/watch?v=${entity.videoId}"
+                val info = streamExtractorService.extractStreamInfo(videoUrl)
+                val option = com.youtubly.app.domain.model.DownloadOptions.match(info, entity.formatKey, entity.isAudioOnly)
+                // A different container would need another file name: leave that to the Retry button.
+                if (option == null || option.extension != extension) throw e
+                streamUrl = option.url
+                audioUrl = option.audioUrl
+                // Only the very same stream may continue the partial file.
+                resume = entity.formatKey != null && option.formatKey == entity.formatKey
+                if (!resume) {
+                    outFile.delete()
+                    File(dir, "${outFile.name}.video.part").delete()
+                    File(dir, "${outFile.name}.audio.part").delete()
+                }
+              }
             }
             // Deleted while finishing? Then don't resurrect it.
             if (downloadDao.getById(downloadId) == null) {
@@ -134,6 +160,7 @@ class DownloadWorker @AssistedInject constructor(
         okHttpClient.newCall(request).execute().use { response ->
             // Range past the end: this part was already complete before the pause.
             if (response.code == 416 && existing > 0) { downloadDao.updateRunning(downloadId, to, existing, existing); return }
+            if (response.code == 403 || response.code == 410) throw LinkExpiredException(response.code)
             if (!response.isSuccessful) error("HTTP ${response.code}")
             val body = response.body ?: error("Empty body")
             // 206 = the server honoured the Range → append. Anything else → start over.
@@ -170,6 +197,8 @@ class DownloadWorker @AssistedInject constructor(
             downloadDao.updateRunning(downloadId, to, written, if (total > 0) total else written)
         }
     }
+
+    private class LinkExpiredException(code: Int) : RuntimeException("The link is no longer served (HTTP $code)")
 
     private class BatteryLowException : RuntimeException("Battery below the download limit")
 

@@ -69,6 +69,12 @@ fun thumbnailFor(url: String?): String? =
     if (LocalDataSaver.current.value) com.youtubly.app.core.NetworkPolicy.smallThumbnail(url) else url
 
 /**
+ * True while the full player covers the screen. A screen underneath must not take the Back press then:
+ * it belongs to the player (minimise).
+ */
+val LocalPlayerCovering = staticCompositionLocalOf<() -> Boolean> { { false } }
+
+/**
  * Space to keep free at the bottom of scrolling lists while the player's mini bar is showing, so
  * the last item can be scrolled clear of it. Zero when nothing is playing. Provided by the nav host.
  * Add it to a list's bottom padding: `bottom = 120.dp + miniBarClearance()`.
