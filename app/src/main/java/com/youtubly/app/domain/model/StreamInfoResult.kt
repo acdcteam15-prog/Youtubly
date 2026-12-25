@@ -69,6 +69,25 @@ fun StreamInfoResult.hasPlayableLinks(): Boolean =
         videoStreams.any { !it.isVideoOnly } ||
         (videoStreams.any { it.isVideoOnly } && audioStreams.isNotEmpty())
 
+/**
+ * These links with the details another source already gave for the same video. The backup sources know no chapters,
+ * seek previews, likes or related videos, and those must not vanish from the screen when the source changes.
+ */
+fun StreamInfoResult.withDetailsFrom(old: StreamInfoResult): StreamInfoResult =
+    if (old.video.id != video.id) this else copy(
+        video = video.copy(
+            uploadDate = video.uploadDate ?: old.video.uploadDate,
+            uploaderUrl = video.uploaderUrl ?: old.video.uploaderUrl,
+            thumbnailUrl = video.thumbnailUrl ?: old.video.thumbnailUrl,
+        ),
+        description = description?.takeIf { it.isNotBlank() } ?: old.description,
+        relatedVideos = relatedVideos.ifEmpty { old.relatedVideos },
+        likeCount = likeCount ?: old.likeCount,
+        captions = captions.ifEmpty { old.captions },
+        chapters = chapters.ifEmpty { old.chapters },
+        previewFrames = previewFrames ?: old.previewFrames,
+    )
+
 /** One short line saying what a source gave (for Diagnostics), e.g. "video WEBM/av01 x6, audio WEBMA x2, no manifest". */
 fun StreamInfoResult.describeLinks(): String {
     val v = videoStreams.groupingBy { it.format + "/" + (it.codec?.substringBefore('.') ?: "?") }.eachCount()

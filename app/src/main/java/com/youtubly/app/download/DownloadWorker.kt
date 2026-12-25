@@ -99,6 +99,15 @@ class DownloadWorker @AssistedInject constructor(
             // Keep the partial file; WorkManager retries in a few minutes (see doWork's battery check).
             downloadDao.updateStatus(downloadId, DownloadStatus.QUEUED.name)
             Result.retry()
+        } catch (t: java.io.IOException) {
+            // Dropped connection: keep the partial file and continue it by itself a little later (a few times).
+            if (!isStopped && runAttemptCount < MAX_NETWORK_RETRIES) {
+                downloadDao.updateStatus(downloadId, DownloadStatus.QUEUED.name)
+                Result.retry()
+            } else {
+                if (!isStopped) downloadDao.markFailedIfActive(downloadId)
+                Result.failure()
+            }
         } catch (t: Throwable) {
             // Stopped by pause/delete: the repository already set the right state (PAUSED, or
             // the row is gone) — don't overwrite it with FAILED. Keep the partial file.
@@ -157,7 +166,7 @@ class DownloadWorker @AssistedInject constructor(
                     }
                 }
             }
-            if (total > 0 && written < total) error("Connection closed early ($written of $total bytes)")
+            if (total > 0 && written < total) throw java.io.IOException("Connection closed early ($written of $total bytes)")
             downloadDao.updateRunning(downloadId, to, written, if (total > 0) total else written)
         }
     }
@@ -182,6 +191,7 @@ class DownloadWorker @AssistedInject constructor(
     private fun rangeTotal(header: String?): Long? = header?.substringAfter('/', "")?.toLongOrNull()
 
     companion object {
+        private const val MAX_NETWORK_RETRIES = 5
         const val KEY_DOWNLOAD_ID = "download_id"
         const val KEY_STREAM_URL = "stream_url"
         /** Present for HD downloads: audio stream to merge with the video-only [KEY_STREAM_URL]. */

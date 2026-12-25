@@ -35,7 +35,9 @@ class InnertubeClient @Inject constructor(
     private fun webClientVersion(): String = clientVersion ?: runCatching {
         Class.forName("org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper")
             .getMethod("getClientVersion").invoke(null) as String
-    }.getOrNull().orEmpty().ifBlank { FALLBACK_CLIENT_VERSION }.also { clientVersion = it }
+    }.getOrNull()?.takeIf { it.isNotBlank() }?.also { clientVersion = it }
+        // Not remembered: one failed lookup (offline at launch) must not pin an old version until the app restarts.
+        ?: FALLBACK_CLIENT_VERSION
 
     /**
      * POST https://www.youtube.com/youtubei/v1/{endpoint} with a WEB context — authenticated

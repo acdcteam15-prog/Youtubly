@@ -93,6 +93,11 @@ object ClientProfiles {
         items.mapNotNull { (it as? JsonObject)?.let(::decodeOne) }.distinctBy { it.id }.take(MAX_PROFILES)
     }.getOrDefault(emptyList())
 
+    /** The day the list was last changed ("updated"), if the file says so. */
+    fun dateOf(text: String): String? = runCatching {
+        Json.parseToJsonElement(text).jsonObject.str("updated")?.takeIf { it.length in 8..20 }
+    }.getOrNull()
+
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     private fun JsonObject.flag(key: String): Boolean = (this[key] as? JsonPrimitive)?.contentOrNull == "true"
 

@@ -1,14 +1,14 @@
 # Keeps YouTube playback working by itself.
 #
 # YouTube changes its pages from time to time and the app breaks until its extractor library (NewPipeExtractor) is
-# updated. Every day this job looks for a newer release, builds the app with it, runs the tests and a live check
+# updated. Twice a day this job looks for a newer release, builds the app with it, runs the tests and a live check
 # against YouTube, and - if all is well - commits the new version and starts a release. Your phone then finds the
 # release through Settings > App updates (it downloads on Wi-Fi; you still tap Install).
 name: Self-heal YouTube
 
 on:
   schedule:
-    - cron: '17 5 * * *'      # every day, 05:17 UTC
+    - cron: '17 5,17 * * *'      # twice a day
   workflow_dispatch:
 
 concurrency:
@@ -108,7 +108,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gradle/libs.versions.toml
           git commit -m "Update NewPipeExtractor ${{ steps.ver.outputs.current }} -> ${{ steps.ver.outputs.latest }} (YouTube fixes)"
-          git push
+          # Something else may have been committed while the checks ran.
+          git push || { git pull --rebase origin main && git push; }
           gh workflow run release.yml --ref main -f notes="YouTube fixes: NewPipeExtractor ${{ steps.ver.outputs.current }} -> ${{ steps.ver.outputs.latest }} (automatic, ${{ steps.decide.outputs.note }})."
 
       - name: Tell me when a newer version cannot be used

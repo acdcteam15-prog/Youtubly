@@ -229,7 +229,9 @@ fun PlayerScreen(
 
     val success = state as? PlayerUiState.Success
     val autoplayNext by viewModel.autoplayNext.collectAsStateWithLifecycle()
-    val queueActive = viewModel.queue.collectAsStateWithLifecycle().value != null
+    val queueNow by viewModel.queue.collectAsStateWithLifecycle()
+    val queueActive = queueNow != null
+    val queueHasNext = queueNow?.hasNext == true
     val abLoop by viewModel.playerController.abLoop.collectAsStateWithLifecycle()
     val chapterTitles = remember(success?.info?.video?.id, success?.info?.chapters) {
         success?.info?.chapters?.map { it.startSeconds * 1000L to it.title }.orEmpty()
@@ -327,7 +329,13 @@ fun PlayerScreen(
                     )
                     androidx.compose.animation.AnimatedVisibility(
                         success?.audioOnly == true, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()
-                    ) { AudioOnlyOverlay() }
+                    ) {
+                        AudioOnlyOverlay(
+                            thumbnailUrl = success?.info?.video?.thumbnailUrl,
+                            channel = com.youtubly.app.blur.channelKeyOf(success?.info?.video?.uploaderUrl),
+                            player = viewModel.playerController.player
+                        )
+                    }
                     if (!fullyCollapsed) com.youtubly.app.presentation.components.VideoControls(
                         player = viewModel.playerController.player,
                         fullscreen = fullscreen,
@@ -353,6 +361,11 @@ fun PlayerScreen(
                         boostDb = boostDbNow,
                         onBoostChange = { viewModel.setBoost(it) }
                     )
+                    val engineStatus by viewModel.engineStatus.collectAsStateWithLifecycle()
+                    EngineStatusPill(
+                        engineStatus.takeIf { !collapsed },
+                        Modifier.align(Alignment.TopCenter).padding(top = 54.dp)
+                    )
                     if (success?.dataSaver == true && !fullscreen && !collapsed) {
                         DataSaverPill(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 52.dp))
                     }
@@ -363,6 +376,7 @@ fun PlayerScreen(
                     title = success?.info?.video?.title ?: "Loading…",
                     channel = success?.info?.video?.uploaderName,
                     player = viewModel.playerController.player,
+                    onNext = if (queueHasNext) ({ viewModel.skipQueue(+1) }) else null,
                     onClose = onClose,
                     modifier = Modifier.weight(1f).graphicsLayer { alpha = collapseProgress().coerceIn(0f, 1f) }
                 )
@@ -502,9 +516,7 @@ private fun PlayerDetails(
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(BrandGradient), contentAlignment = Alignment.Center) {
-                            Text(video.uploaderName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Black)
-                        }
+                        com.youtubly.app.presentation.components.ChannelAvatar(video, size = 42.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(
                             video.uploaderName,
@@ -876,7 +888,7 @@ private fun SettingChip(label: String, selected: Boolean, onClick: () -> Unit) {
         shape = MaterialTheme.shapes.extraLarge,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = Color.White
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
         )
     )
 }
@@ -995,20 +1007,46 @@ private fun MiniBarControls(
     title: String,
     channel: String?,
     player: androidx.media3.common.Player,
+    onNext: (() -> Unit)?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var playing by remember { mutableStateOf(player.isPlaying || player.playWhenReady) }
+    var buffering by remember { mutableStateOf(player.playbackState == androidx.media3.common.Player.STATE_BUFFERING) }
+    var progress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(player) {
+        while (true) {
+            val d = player.duration
+            progress = if (d > 0) (player.currentPosition.toFloat() / d).coerceIn(0f, 1f) else 0f
+            delay(500)
+        }
+    }
     DisposableEffect(player) {
         val l = object : androidx.media3.common.Player.Listener {
             override fun onEvents(p: androidx.media3.common.Player, events: androidx.media3.common.Player.Events) {
-                playing = p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_ENDED
+                playing = p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_ENDED &&
+                    p.playbackState != androidx.media3.common.Player.STATE_IDLE
+                buffering = p.playWhenReady && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING
             }
         }
         player.addListener(l)
         onDispose { player.removeListener(l) }
     }
-    Row(modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        modifier
+            .height(MiniBarHeight)
+            // How far the video is, along the bottom edge of the bar.
+            .drawBehind {
+                val h = 2.dp.toPx()
+                val top = androidx.compose.ui.geometry.Offset(0f, size.height - h)
+                drawRect(track, top, androidx.compose.ui.geometry.Size(size.width, h))
+                drawRect(accent, top, androidx.compose.ui.geometry.Size(size.width * progress, h))
+            }
+            .padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!channel.isNullOrBlank()) {
@@ -1018,11 +1056,19 @@ private fun MiniBarControls(
         androidx.compose.material3.IconButton(onClick = {
             when {
                 player.playbackState == androidx.media3.common.Player.STATE_ENDED -> { player.seekTo(0); player.play() }
-                player.playWhenReady -> player.pause()
+                playing -> player.pause()
+                // Stopped by an error: play() alone does nothing on a stopped player.
+                player.playbackState == androidx.media3.common.Player.STATE_IDLE -> { player.prepare(); player.play() }
                 else -> player.play()
             }
         }) {
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Play")
+            Box(contentAlignment = Alignment.Center) {
+                if (buffering) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 2.dp)
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Play")
+            }
+        }
+        if (onNext != null) {
+            androidx.compose.material3.IconButton(onClick = onNext) { Icon(Icons.Rounded.SkipNext, "Next video") }
         }
         androidx.compose.material3.IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Close player") }
     }
@@ -1057,7 +1103,11 @@ private fun SponsorStrip(s: PlayerUiState.Success) {
             Icon(Icons.Rounded.Shield, null, tint = Violet, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                "${s.segments.size} segment${if (s.segments.size == 1) "" else "s"} auto-skipped by SponsorBlock",
+                when {
+                    s.skippedSegments == 0 -> "${s.segments.size} marked part${if (s.segments.size == 1) "" else "s"} in this video, none skipped"
+                    s.skippedSegments == s.segments.size -> "${s.segments.size} part${if (s.segments.size == 1) "" else "s"} skipped by SponsorBlock"
+                    else -> "${s.skippedSegments} of ${s.segments.size} marked parts skipped by SponsorBlock"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1168,26 +1218,76 @@ private fun DataSaverPill(modifier: Modifier = Modifier) {
     }
 }
 
+/** What the engine is doing about a problem ("Reconnecting…"), so a pause never looks like a frozen app. */
 @Composable
-private fun AudioOnlyOverlay() {
-    Box(
-        Modifier.fillMaxSize().background(BrandGradient),
-        contentAlignment = Alignment.Center
+private fun EngineStatusPill(status: String?, modifier: Modifier = Modifier) {
+    // Keeps the text while the label fades out.
+    var last by remember { mutableStateOf("") }
+    LaunchedEffect(status) { if (status != null) last = status }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = status != null,
+        enter = fadeIn() + slideInVertically { -it / 2 },
+        exit = fadeOut() + slideOutVertically { -it / 2 },
+        modifier = modifier
     ) {
-        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "eq")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(5) { i ->
-                val h by t.animateFloat(
-                    initialValue = 12f,
-                    targetValue = 48f,
-                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                        tween(420 + i * 90),
-                        androidx.compose.animation.core.RepeatMode.Reverse
-                    ),
-                    label = "bar$i"
-                )
-                Box(Modifier.width(8.dp).height(h.dp).clip(CircleShape).background(Color.White))
-            }
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.72f))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(status ?: last, color = Color.White, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Listen only: the video's artwork, dimmed, with level bars that move only while something is playing. */
+@Composable
+private fun AudioOnlyOverlay(thumbnailUrl: String?, channel: String?, player: androidx.media3.common.Player) {
+    var playing by remember { mutableStateOf(player.isPlaying) }
+    DisposableEffect(player) {
+        val l = object : androidx.media3.common.Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+        }
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
+    val animate = playing && !com.youtubly.app.presentation.components.rememberReduceMotion()
+    Box(Modifier.fillMaxSize().background(BrandGradient), contentAlignment = Alignment.Center) {
+        if (thumbnailUrl != null) {
+            com.youtubly.app.presentation.blur.BlurredAsyncImage(
+                model = thumbnailUrl,
+                contentDescription = null,
+                channel = channel,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+        }
+        if (animate) LevelBars() else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(5) { Box(Modifier.width(8.dp).height(12.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.7f))) }
+        }
+    }
+}
+
+@Composable
+private fun LevelBars() {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "eq")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(5) { i ->
+            val h by t.animateFloat(
+                initialValue = 12f,
+                targetValue = 48f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    tween(420 + i * 90),
+                    androidx.compose.animation.core.RepeatMode.Reverse
+                ),
+                label = "bar$i"
+            )
+            Box(Modifier.width(8.dp).height(h.dp).clip(CircleShape).background(Color.White))
         }
     }
 }

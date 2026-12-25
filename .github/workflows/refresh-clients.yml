@@ -1,7 +1,7 @@
 # Keeps the app's own YouTube player working by itself, without a new APK.
 #
 # YouTube answers "This video is not available" to requests that carry out-of-date app details (version numbers,
-# user-agent...). yt-dlp and NewPipe track the current ones closely. Every day this job reads them, writes them to
+# user-agent...). yt-dlp and NewPipe track the current ones closely. Every six hours this job reads them, writes them to
 # youtube-clients.json, checks with a real video that YouTube serves it to the app's own player code, and commits
 # the file. The app downloads that file by itself (a few hours at most), so playback is repaired without anyone
 # installing anything. If YouTube is failing and no update helps, it opens an issue.
@@ -9,7 +9,7 @@ name: Refresh YouTube clients
 
 on:
   schedule:
-    - cron: '41 4 * * *'      # every day, 04:41 UTC
+    - cron: '41 4,10,16,22 * * *'      # every six hours
   workflow_dispatch:
 
 concurrency:
@@ -19,6 +19,7 @@ concurrency:
 permissions:
   contents: write    # commit youtube-clients.json
   issues: write      # report when it cannot be fixed
+  actions: write     # keep the schedules switched on
 
 jobs:
   refresh:
@@ -28,6 +29,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+
+      # GitHub switches scheduled workflows off after 60 days without a commit. Enabling them again resets that clock,
+      # so the engine keeps updating even when nobody touches the repository.
+      - name: Keep the automatic checks switched on
+        if: always()
+        continue-on-error: true
+        run: |
+          for W in refresh-clients.yml self-heal.yml; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$W/enable" || true
+          done
 
       - uses: actions/setup-java@v5
         with:
@@ -98,7 +109,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add youtube-clients.json
           git commit -m "Refresh YouTube client profiles (${{ steps.decide.outputs.note }})"
-          git push
+          # Something else may have been committed while the checks ran.
+          git push || { git pull --rebase origin main && git push; }
 
       - name: Put the published profiles back
         if: steps.decide.outputs.decision == 'reject'

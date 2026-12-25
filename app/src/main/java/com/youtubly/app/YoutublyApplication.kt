@@ -36,6 +36,8 @@ class YoutublyApplication : Application(), Configuration.Provider, SingletonImag
     @Inject lateinit var userPreferencesLazy: dagger.Lazy<com.youtubly.app.data.local.datastore.UserPreferences>
     private val userPreferences get() = userPreferencesLazy.get()
 
+    @Inject lateinit var engineProfilesLazy: dagger.Lazy<com.youtubly.app.data.remote.newpipe.ClientProfileStore>
+
     override fun onCreate() {
         super.onCreate()
         com.youtubly.app.core.ErrorLog.init(this)
@@ -80,10 +82,12 @@ class YoutublyApplication : Application(), Configuration.Provider, SingletonImag
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
             userPreferences.channelDefaults.collect { com.youtubly.app.domain.playback.ChannelRulesFilter.update(it) }
         }
+        // The playback engine's client list: current before the first video is opened.
+        runCatching { engineProfilesLazy.get().refreshInBackground() }
         // Background schedules are not urgent: let the first screen settle first.
         kotlinx.coroutines.delay(3_000)
         runCatching { com.youtubly.app.download.ChannelAutoDownloadWorker.schedule(this) }
-        // Twice a day: look for a new build on GitHub and notify once per build.
+        // Four times a day: update the playback engine, look for a new build on GitHub and notify once per build.
         runCatching { com.youtubly.app.update.UpdateCheckWorker.schedule(this) }
     }
 

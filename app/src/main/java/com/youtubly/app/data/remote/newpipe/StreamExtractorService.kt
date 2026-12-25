@@ -14,6 +14,12 @@ import com.youtubly.app.domain.model.describeLinks
 import com.youtubly.app.domain.model.hasPlayableLinks
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.StreamingService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.put
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
@@ -43,6 +49,33 @@ class StreamExtractorService @Inject constructor(
      * update that fixes it is picked up on its own. A source YouTube refused for this video is not asked again.
      */
     suspend fun extractStreamInfo(videoUrl: String): StreamInfoResult {
+        // The network calls below block their thread and ignore cancellation, so a time limit set by the caller did
+        // nothing until they returned. Running them on the side lets the caller leave on time; and two requests for the
+        // same video (tapping it while the playlist prepares it) share one answer.
+        val task = synchronized(running) {
+            running[videoUrl]?.takeIf { it.isActive } ?: work.async { extract(videoUrl) }.also { running[videoUrl] = it }
+        }
+        try {
+            return task.await()
+        } finally {
+            if (task.isCompleted) synchronized(running) { running.remove(videoUrl, task) }
+        }
+    }
+
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val running = HashMap<String, Deferred<StreamInfoResult>>()
+
+    /** The library's answer, or an error once it has taken too long: a hanging library must not block the native client. */
+    private suspend fun libraryAnswer(videoUrl: String): StreamInfoResult {
+        val call = work.async { extractPlayable(videoUrl) }
+        return withTimeoutOrNull(LIBRARY_TIMEOUT_MS) { call.await() } ?: run {
+            call.cancel()
+            extractorBrokenAtMs = System.currentTimeMillis()
+            throw java.io.IOException("The extractor took too long")
+        }
+    }
+
+    private suspend fun extract(videoUrl: String): StreamInfoResult {
         val id = PlayerFallback.videoId(videoUrl)
         val refused = id?.let { StreamHealth.refusedSources(it) }.orEmpty()
         val libraryAllowed = StreamHealth.EXTRACTOR !in refused
@@ -52,7 +85,7 @@ class StreamExtractorService @Inject constructor(
         var libraryError: Exception? = null
         if (!nativeFirst) {
             try {
-                return extractPlayable(videoUrl)
+                return libraryAnswer(videoUrl)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
                 libraryError = e
@@ -60,13 +93,18 @@ class StreamExtractorService @Inject constructor(
             }
         }
 
-        val own = runCatching { fallback.fetch(videoUrl, skip = refused) }.getOrNull()
+        val own = try {
+            fallback.fetch(videoUrl, skip = refused)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
         if (own != null) return withRelated(own)
 
         if (libraryAllowed && libraryError == null) {
             // Native client came first and had nothing: the library gets its turn (and gives its own error).
             try {
-                return extractPlayable(videoUrl)
+                return libraryAnswer(videoUrl)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException || e is InterruptedException) throw e
                 libraryError = e
@@ -189,6 +227,7 @@ class StreamExtractorService @Inject constructor(
     private companion object {
         /** After the library failed, how long the native client goes first before the library is tried again. */
         const val LIBRARY_RETRY_MS = 20L * 60 * 1000
+        const val LIBRARY_TIMEOUT_MS = 20_000L
         const val RELATED_TIMEOUT_MS = 6_000L
         const val MAX_RELATED = 30
     }

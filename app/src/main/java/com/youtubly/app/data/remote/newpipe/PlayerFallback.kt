@@ -26,15 +26,21 @@ class PlayerFallback @Inject constructor(
     private val client = NativePlayerClient(http, json)
 
     /** @param skip profile ids that must not be tried (links they gave were already refused for this video). */
-    fun fetch(videoUrl: String, skip: Set<String> = emptySet()): StreamInfoResult? {
+    suspend fun fetch(videoUrl: String, skip: Set<String> = emptySet()): StreamInfoResult? {
         val id = videoId(videoUrl) ?: return null
-        val result = client.resolve(id, profiles.ordered(), skip)
+        var result = client.resolve(id, profiles.ordered(), skip)
+        // Every client refused although the phone is online: the list may be out of date. Get the newest one now and,
+        // if it really changed, ask once more, so the video opens on this very tap instead of hours later.
+        if (result.info == null && result.problems.any(::isFinding) && refreshDue() &&
+            profiles.refreshNow() == ClientProfileStore.Refresh.CHANGED) {
+            result = client.resolve(id, profiles.ordered(), skip)
+        }
         val info = result.info
         val profile = result.profile
         if (info == null || profile == null) {
             // One line per profile for the Diagnostics page: this is what to send when playback breaks again.
             // (Not when the only trouble is having no connection: that is not a finding.)
-            if (result.problems.any { p -> OFFLINE_MARKERS.none { it in p } }) {
+            if (result.problems.any(::isFinding)) {
                 ErrorLog.record("Player source", IllegalStateException(result.problems.joinToString("; ")))
             }
             return null
@@ -47,7 +53,19 @@ class PlayerFallback @Inject constructor(
         return info
     }
 
+    private fun isFinding(problem: String) = OFFLINE_MARKERS.none { it in problem }
+
+    /** One private or removed video after another must not cause a download each. */
+    @Volatile private var lastForcedMs = 0L
+    private fun refreshDue(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastForcedMs < FORCED_REFRESH_GAP_MS) return false
+        lastForcedMs = now
+        return true
+    }
+
     companion object {
+        private const val FORCED_REFRESH_GAP_MS = 5 * 60_000L
         private val OFFLINE_MARKERS = listOf("UnknownHostException", "ConnectException", "SocketTimeoutException", "InterruptedIOException", "SSLException")
 
         /** The 11-character id from a watch, short, shorts or embed link, or the bare id itself. */

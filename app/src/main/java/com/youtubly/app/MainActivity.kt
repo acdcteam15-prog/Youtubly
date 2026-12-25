@@ -56,6 +56,8 @@ class MainActivity : ComponentActivity() {
     // Injected so the queue keeps advancing even when no player screen has been opened yet
     // this process (e.g. the floating mini player after a restore).
     @Inject lateinit var queuePlayer: com.youtubly.app.playback.QueuePlayer
+    /** Injecting it starts it: it revives videos whose links stopped working. */
+    @Inject lateinit var playbackKeeper: com.youtubly.app.playback.PlaybackKeeper
     @Inject lateinit var editorInbox: com.youtubly.app.editor.EditorInbox
     @Inject lateinit var sharedVideoImporter: com.youtubly.app.editor.SharedVideoImporter
     @Inject lateinit var blurEngine: com.youtubly.app.blur.BlurEngine

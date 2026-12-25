@@ -287,6 +287,6 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) =
         selected = selected, onClick = onClick, label = { Text(label) },
         shape = MaterialTheme.shapes.extraLarge,
         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White
+            selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary
         )
     )

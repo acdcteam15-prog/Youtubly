@@ -90,6 +90,8 @@ fun UpdatesScreen(onBack: () -> Unit, vm: UpdatesViewModel = hiltViewModel()) {
                 }
             }
 
+            EngineCard(vm)
+
             when (val s = state) {
                 UpdateState.Idle -> Unit
                 UpdateState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +136,7 @@ fun UpdatesScreen(onBack: () -> Unit, vm: UpdatesViewModel = hiltViewModel()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Check automatically", style = MaterialTheme.typography.bodyLarge)
-                    Text("Looks twice a day and tells you when a new build is out.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Looks every six hours and tells you when a new build is out.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = auto, onCheckedChange = vm::setAuto, modifier = Modifier.padding(start = 12.dp))
             }
@@ -172,6 +174,37 @@ fun UpdatesScreen(onBack: () -> Unit, vm: UpdatesViewModel = hiltViewModel()) {
             confirmButton = { TextButton(onClick = { askAllow = false; context.startActivity(vm.allowInstallIntent()) }) { Text("Open settings") } },
             dismissButton = { TextButton(onClick = { askAllow = false; vm.reset() }) { Text("Not now") } }
         )
+    }
+}
+
+/** The part that talks to YouTube: how fresh it is, and a button to refresh it without installing anything. */
+@Composable
+private fun EngineCard(vm: UpdatesViewModel) {
+    val engine by vm.engine.collectAsStateWithLifecycle()
+    val busy by vm.engineBusy.collectAsStateWithLifecycle()
+    val note by vm.engineNote.collectAsStateWithLifecycle()
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Playback engine", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Updates by itself every few hours, and right away when a video can't be played.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val checked = engine?.checkedAtMs ?: 0L
+            Text(
+                listOfNotNull(
+                    "NewPipe ${vm.engineLibrary}",
+                    engine?.listDate?.let { "client list $it" },
+                    if (checked > 0) "checked ${android.text.format.DateUtils.getRelativeTimeSpanString(checked)}" else "not checked yet"
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            OutlinedButton(onClick = vm::updateEngine, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                if (busy) CircularProgressIndicator(Modifier.padding(end = 10.dp).height(16.dp).width(16.dp), strokeWidth = 2.dp)
+                Text(if (busy) "Updating…" else "Update engine now")
+            }
+        }
     }
 }
 

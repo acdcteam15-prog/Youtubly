@@ -178,7 +178,11 @@ fun HomeScreen(
                         val visibleVideos = remember(s.videos, watchProgress) {
                             s.videos.filter { (watchProgress[it.id] ?: 0f) < WATCHED_FRACTION }
                         }
-                        if (visibleVideos.isEmpty()) {
+                        if (visibleVideos.isEmpty() && s.continuation != null) {
+                            // Everything on this page was already watched: get the next page instead of a dead end.
+                            LaunchedEffect(s.continuation, refreshing) { viewModel.loadMore() }
+                            SkeletonFeed()
+                        } else if (visibleVideos.isEmpty()) {
                             EmptyState(Icons.Rounded.Subscriptions, "Nothing here yet", "Try another category or check back later.")
                         } else {
                             val listState = rememberLazyListState()

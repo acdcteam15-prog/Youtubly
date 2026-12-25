@@ -15,6 +15,7 @@ import com.youtubly.app.domain.model.SponsorSegment
 import com.youtubly.app.domain.model.StreamInfoResult
 import com.youtubly.app.domain.model.Video
 import com.youtubly.app.domain.model.VideoAccountState
+import com.youtubly.app.domain.model.withDetailsFrom
 import com.youtubly.app.domain.repository.AccountRepository
 import com.youtubly.app.domain.repository.AuthRepository
 import com.youtubly.app.domain.repository.VideoRepository
@@ -50,6 +51,8 @@ sealed interface PlayerUiState {
         val info: StreamInfoResult,
         val dislikeCount: Long?,
         val segments: List<SponsorSegment>,
+        /** How many of [segments] are really skipped (setting on, category chosen). */
+        val skippedSegments: Int = 0,
         val options: PlaybackOptions = PlaybackOptions(),
         val speed: Float = 1f,
         val heights: List<Int> = emptyList(),
@@ -87,7 +90,8 @@ class PlayerViewModel @Inject constructor(
     private val queuePlayer: com.youtubly.app.playback.QueuePlayer,
     val sleepTimer: com.youtubly.app.playback.SleepTimer,
     private val notesRepository: com.youtubly.app.data.repository.NotesRepository,
-    private val okHttpClient: okhttp3.OkHttpClient
+    private val okHttpClient: okhttp3.OkHttpClient,
+    private val keeper: com.youtubly.app.playback.PlaybackKeeper
 ) : ViewModel() {
 
     /** The playlist queue being played, if any (shown as a bar with previous / next). */
@@ -106,11 +110,11 @@ class PlayerViewModel @Inject constructor(
     fun jumpInQueue(index: Int) = queuePlayer.jumpTo(index)
     fun leaveQueue() = playerController.clearQueue()
 
-    /** How many times, per video, a refused source is swapped for another one before giving up. */
-    private val sourceSwitches = HashMap<String, Int>()
-
     private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Loading)
     val uiState: StateFlow<PlayerUiState> = _uiState
+
+    /** "Reconnecting…", "Waiting for connection…": what the engine is doing, or null. */
+    val engineStatus: StateFlow<String?> get() = keeper.status
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val events: SharedFlow<String> = _events
@@ -126,27 +130,18 @@ class PlayerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { playerController.errors.collect { _events.emit(it) } }
-        // Stream URLs expired while the app was in the background: fetch fresh ones, same position.
+        // Links that stop working are replaced by PlaybackKeeper (also without this screen); here only the page follows.
         viewModelScope.launch {
-            playerController.streamExpired.collect {
-                val opts = success()?.options ?: return@collect
-                reloadFresh(opts, "Reconnected")
-            }
-        }
-        viewModelScope.launch {
-            playerController.streamRefused.collect {
-                val s = success() ?: return@collect
-                val videoId = s.info.video.id
-                // Remember which source YouTube refused, then ask another one (the extractor library, or one of the
-                // app's own client profiles) for this same video. Bounded, so it can never loop.
-                s.info.sourceClient?.let { StreamHealth.markRefused(videoId, it) }
-                val tries = sourceSwitches.getOrDefault(videoId, 0)
-                if (tries < MAX_SOURCE_SWITCHES) {
-                    sourceSwitches[videoId] = tries + 1
-                    reloadFresh(s.options, "Switched to another video source", failureIsFatal = true)
-                } else {
-                    playerController.player.pause()
-                    _uiState.value = PlayerUiState.Error(REFUSED_MESSAGE)
+            keeper.events.collect { e ->
+                if (success()?.info?.video?.id != e.videoId) return@collect
+                when (e) {
+                    is com.youtubly.app.playback.PlaybackKeeper.Event.Recovered -> {
+                        updateSuccess {
+                            it.copy(info = e.info, options = playerController.currentOptions, heights = playerController.availableHeights(e.info))
+                        }
+                        _events.tryEmit(e.message)
+                    }
+                    is com.youtubly.app.playback.PlaybackKeeper.Event.Failed -> _uiState.value = PlayerUiState.Error(e.message)
                 }
             }
         }
@@ -189,8 +184,9 @@ class PlayerViewModel @Inject constructor(
             return
         }
         requestedStartMs = startMs
-        if (force) videoIdOf(videoUrl)?.let { StreamHealth.clear(it); sourceSwitches.remove(it) }
+        if (force) videoIdOf(videoUrl)?.let { StreamHealth.clear(it) }
         loadJob?.cancel()
+        reloadJob?.cancel()
         loadJob = viewModelScope.launch {
             persistPosition() // save the previous video before switching
             loadedUrl = videoUrl
@@ -268,15 +264,20 @@ class PlayerViewModel @Inject constructor(
 
         // Re-opened from the in-app mini player: the singleton is already playing this exact
         // video, so just re-attach to it instead of restarting from the saved position.
-        val alreadyPlaying = playerController.currentVideoId == id && playerController.player.mediaItemCount > 0
+        // A player stopped by an error is not "playing": Try again has to load the new links into it.
+        val alreadyPlaying = playerController.currentVideoId == id && playerController.player.mediaItemCount > 0 &&
+            playerController.player.playerError == null
         if (alreadyPlaying) {
             options = playerController.currentOptions
             speed = playerController.player.playbackParameters.speed
             // A link with a timestamp for the video that's already playing: jump there.
             if (linkStart != null) playerController.player.seekTo(linkStart)
         } else {
-            runCatching { playerController.play(info, options, start) }
-                .onFailure { _events.tryEmit(it.readable()) }
+            runCatching { playerController.play(info, options, start) }.onFailure {
+                // Say so with a Retry, instead of a normal looking page above a player that never starts.
+                _uiState.value = PlayerUiState.Error("Couldn't play this video:\n${it.readable()}")
+                return
+            }
             playerController.setSpeed(speed)
             // This channel's own sound (volume boost / preset), or back to the user's own choice.
             playerController.applyChannelSound(channelDefaults?.volumeBoostDb, channelDefaults?.soundPreset)
@@ -308,13 +309,18 @@ class PlayerViewModel @Inject constructor(
             val segments = async { getSponsorSegments(id).getOrDefault(emptyList()) }
             val account = async { if (signedIn) accountRepository.videoState(id).getOrNull() else null }
             val segs = segments.await()
-            if (userPreferences.autoSkipSponsors.first()) {
+            if (userPreferences.autoSkipSponsors.first() && playerController.currentVideoId == id) {
                 val allowed = userPreferences.sponsorSkipCategories.first()
                 skipper.start(segs.filter { it.category in allowed })
             }
+            val skipping = if (userPreferences.autoSkipSponsors.first()) userPreferences.sponsorSkipCategories.first().let { c -> segs.count { it.category in c } } else 0
             val dislikeCount = dislikes.await()
             val accountState = account.await()
-            updateSuccess { it.copy(dislikeCount = dislikeCount, segments = segs, account = accountState) }
+            // These can arrive after another video was opened: they belong to this one only.
+            updateSuccess {
+                if (it.info.video.id != id) it
+                else it.copy(dislikeCount = dislikeCount, segments = segs, skippedSegments = skipping, account = accountState)
+            }
         }
     }
 
@@ -400,31 +406,32 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    /** Re-resolves stream info (YouTube stream URLs are short-lived) and re-opens this video
-     *  at the current position with [opts]. */
-    private fun reloadFresh(opts: PlaybackOptions, doneMessage: String, failureIsFatal: Boolean = false) {
+    private var reloadJob: Job? = null
+
+    /** Fetches fresh links and re-opens this video at the current position with the picture on and [opts]. */
+    private fun reloadFresh(opts: PlaybackOptions, doneMessage: String) {
         val videoUrl = loadedUrl ?: return
-        viewModelScope.launch {
-            val pos = playerController.player.currentPosition
-            val wasPlaying = playerController.player.playWhenReady
+        val id = success()?.info?.video?.id ?: return
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
             getStreamInfo(videoUrl).fold(
                 onSuccess = { fresh ->
+                    // Another video may have been opened while the links were loading: never replace that one.
+                    if (playerController.currentVideoId != id) return@launch
+                    val player = playerController.player
+                    val info = success()?.info?.let { fresh.withDetailsFrom(it) } ?: fresh
+                    val pos = player.currentPosition
+                    val wasPlaying = player.playWhenReady
                     playerController.setVideoDisabled(false)
-                    runCatching { playerController.play(fresh, opts, pos, newVideo = false) }
+                    runCatching { playerController.play(info, opts, pos, newVideo = false) }
+                        .onSuccess {
+                            player.playWhenReady = wasPlaying
+                            updateSuccess { it.copy(info = info, options = opts, heights = playerController.availableHeights(info)) }
+                            _events.tryEmit(doneMessage)
+                        }
                         .onFailure { _events.tryEmit(it.readable()) }
-                    playerController.player.playWhenReady = wasPlaying
-                    updateSuccess { it.copy(info = fresh, options = opts, heights = playerController.availableHeights(fresh)) }
-                    _events.tryEmit(doneMessage)
                 },
-                onFailure = {
-                    if (failureIsFatal) {
-                        // Every source has been tried and refused: say so plainly instead of spinning.
-                        playerController.player.pause()
-                        _uiState.value = PlayerUiState.Error(REFUSED_MESSAGE)
-                    } else {
-                        _events.tryEmit(it.readable())
-                    }
-                }
+                onFailure = { _events.tryEmit(it.readable()) }
             )
         }
     }
@@ -714,11 +721,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private companion object {
-        const val LOAD_TIMEOUT_MS = 30_000L
-        const val MAX_SOURCE_SWITCHES = 3
-        const val REFUSED_MESSAGE =
-            "YouTube refused to send this video on every source the app has.\n" +
-                "The sources are refreshed daily from your GitHub; try again later, or send Settings > Diagnostics."
+        const val LOAD_TIMEOUT_MS = 45_000L
 
         fun videoIdOf(url: String): String? {
             val u = android.net.Uri.parse(url)

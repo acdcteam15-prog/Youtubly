@@ -1,3 +1,19 @@
+## 2.0.5
+- **Background playback now repairs itself, even after the app is swiped away.** The repair used to live in the player screen, so without it playback ended at the first expired link. It now belongs to the app and its playback service.
+- **When a video stops, Youtubly gets new links, then tries other sources, then updates its engine.** It continues at the same second, keeps chapters and subtitles, and shows what it is doing over the video. A frozen connection is noticed after 25 seconds.
+- **The playback engine updates itself every six hours, and at once when every source refuses a video.** Settings > App updates shows its state and has an "Update engine now" button.
+- **Playlists no longer skip through every video when the connection drops.** They wait for the network, and the next video is prepared before the current one ends.
+- **Next and Previous on the notification, watch and headset now move through the playlist.** They used to jump 10 seconds.
+- **Clearer player: pause while loading, a LIVE badge, a bigger seek bar, and progress and Next on the mini bar.** Listen-only mode shows the artwork, and its bars rest while paused.
+- Fixed: a paused video could start by itself when the connection came back or its links were replaced.
+- Fixed: Play and Try again did nothing after a playback error.
+- Fixed: "Video restored" could replace a video opened in the meantime.
+- Fixed: live streams stopped for good after a long pause; they now rejoin at the live edge.
+- Fixed: Home could stop loading more videos after a refresh, or look empty when the first page was already watched.
+- Fixed: the offline banner did not appear when the app was opened in flight mode.
+- Fixed: a download that loses its connection continues by itself (up to five times) instead of failing.
+- Fixed: the SponsorBlock line said "auto-skipped" even with skipping switched off.
+
 ## 2.0.4
 - **Fixed "No playable stream found for this video".** YouTube now often hands out WebM (VP9/AV1) video links only. The player only accepted MP4 (H.264) video, so it found nothing to play even though the links worked. It now plays any format the phone can decode, with MP4 still first, and keeps a second format ready as a fallback.
 - If a source's answer has nothing usable, Youtubly now treats that source as refused and asks the next one (the extractor library, then each client profile), instead of stopping with an error.

@@ -23,6 +23,8 @@ import javax.inject.Inject
 class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var playerController: PlayerController
+    /** Injected so recovery and the playlist keep working when only this service is alive (app swiped away, widget). */
+    @Inject lateinit var playbackKeeper: PlaybackKeeper
     private var mediaSession: MediaSession? = null
 
     companion object {

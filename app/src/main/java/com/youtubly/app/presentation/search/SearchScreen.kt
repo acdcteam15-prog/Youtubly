@@ -444,7 +444,7 @@ private fun FilterMenuChip(label: String, selected: Boolean, options: List<Strin
             shape = MaterialTheme.shapes.extraLarge,
             colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primary,
-                selectedLabelColor = Color.White,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                 selectedTrailingIconColor = Color.White
             )
         )

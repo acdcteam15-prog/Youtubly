@@ -20,7 +20,8 @@ import javax.inject.Inject
 @HiltViewModel
 class UpdatesViewModel @Inject constructor(
     private val repository: UpdateRepository,
-    private val prefs: UserPreferences
+    private val prefs: UserPreferences,
+    private val engineProfiles: com.youtubly.app.data.remote.newpipe.ClientProfileStore
 ) : ViewModel() {
 
     val state: StateFlow<UpdateState> = repository.state
@@ -33,6 +34,29 @@ class UpdatesViewModel @Inject constructor(
     val repo: String get() = repository.repo
     val currentVersion: String get() = repository.currentVersion
     val currentBuild: Int get() = repository.currentBuild
+
+    // ---- playback engine ----
+    val engine = engineProfiles.engine
+    val engineLibrary: String get() = com.youtubly.app.BuildConfig.NEWPIPE_VERSION
+    private val _engineNote = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val engineNote: StateFlow<String?> = _engineNote
+    private val _engineBusy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val engineBusy: StateFlow<Boolean> = _engineBusy
+
+    init { engineProfiles.refreshInBackground() }
+
+    fun updateEngine() {
+        if (_engineBusy.value) return
+        _engineBusy.value = true
+        viewModelScope.launch {
+            _engineNote.value = when (engineProfiles.refreshNow()) {
+                com.youtubly.app.data.remote.newpipe.ClientProfileStore.Refresh.CHANGED -> "Updated. New settings are used from the next video."
+                com.youtubly.app.data.remote.newpipe.ClientProfileStore.Refresh.SAME -> "Already the newest."
+                com.youtubly.app.data.remote.newpipe.ClientProfileStore.Refresh.FAILED -> "Could not reach GitHub. The current settings stay in use."
+            }
+            _engineBusy.value = false
+        }
+    }
 
     fun check() { viewModelScope.launch { repository.check() } }
     /** Starts the download as background work (notification, continues with the screen off). */

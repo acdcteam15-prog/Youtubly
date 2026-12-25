@@ -27,16 +27,19 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
-/** Twice a day (on any network): looks for a new build and posts one notification per build. */
+/** Every six hours (on any network): updates the playback engine's client list, then looks for a new build and posts one notification per build. */
 @HiltWorker
 class UpdateCheckWorker @AssistedInject constructor(
     @Assisted private val appContext: Context,
     @Assisted params: WorkerParameters,
     private val repository: UpdateRepository,
-    private val prefs: UserPreferences
+    private val prefs: UserPreferences,
+    private val engineProfiles: com.youtubly.app.data.remote.newpipe.ClientProfileStore
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // The playback engine's client list, even when app update checks are switched off.
+        engineProfiles.refreshNow()
         if (!prefs.autoUpdateCheck.first()) return Result.success()
         val state = repository.check()
         val info = (state as? UpdateState.Available)?.info ?: (state as? UpdateState.Ready)?.info
@@ -52,7 +55,7 @@ class UpdateCheckWorker @AssistedInject constructor(
                 prefs.setNotifiedBuild(build)
             }
         }
-        // A failed check (offline, rate limit) is not worth retrying: the next run is in 12 hours.
+        // A failed check (offline, rate limit) is not worth retrying: the next run is in 6 hours.
         return Result.success()
     }
 
@@ -86,10 +89,20 @@ class UpdateCheckWorker @AssistedInject constructor(
         private const val WORK_NAME = "update-check"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(6, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+
+        /** Once, as soon as there is a network: playback just failed everywhere, so a fixed build may be waiting. */
+        fun runNow(context: Context) {
+            runCatching {
+                val request = androidx.work.OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .build()
+                WorkManager.getInstance(context).enqueueUniqueWork("$WORK_NAME-now", androidx.work.ExistingWorkPolicy.KEEP, request)
+            }
         }
     }
 }

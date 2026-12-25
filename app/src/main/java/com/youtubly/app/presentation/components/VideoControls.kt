@@ -144,6 +144,9 @@ fun VideoControls(
     var isPlaying by remember { mutableStateOf(player.isPlaying) }
     var buffering by remember { mutableStateOf(player.playbackState == Player.STATE_BUFFERING) }
     var ended by remember { mutableStateOf(player.playbackState == Player.STATE_ENDED) }
+    /** Playing was asked for (true while it still loads). */
+    var wantsPlay by remember { mutableStateOf(player.playWhenReady) }
+    var live by remember { mutableStateOf(player.isCurrentMediaItemLive) }
     var position by remember { mutableLongStateOf(player.currentPosition) }
     var duration by remember { mutableLongStateOf(player.duration.coerceAtLeast(0)) }
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
@@ -201,6 +204,8 @@ fun VideoControls(
                 buffering = p.playbackState == Player.STATE_BUFFERING
                 ended = p.playbackState == Player.STATE_ENDED
                 duration = p.duration.coerceAtLeast(0)
+                live = p.isCurrentMediaItemLive
+                wantsPlay = p.playWhenReady
                 position = p.currentPosition
                 if (ended) visible = true
             }
@@ -278,7 +283,8 @@ fun VideoControls(
     fun togglePlay() {
         when {
             ended -> { player.seekTo(0); player.play() }
-            player.isPlaying -> player.pause()
+            // Also while loading: "I changed my mind" must work before the picture is there.
+            player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING) -> player.pause()
             // After an error (e.g. network switched Wi-Fi -> mobile data while away) the player
             // sits in IDLE and play() alone does nothing. prepare() re-opens it at the same spot.
             player.playbackState == androidx.media3.common.Player.STATE_IDLE -> { player.prepare(); player.play() }
@@ -526,10 +532,11 @@ fun VideoControls(
                         Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (buffering) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(40.dp))
-                        else IconButton(onClick = ::togglePlay, modifier = Modifier.size(64.dp)) {
+                        // Loading is a ring around the button, not instead of it, so pausing works while it loads.
+                        if (buffering) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(62.dp))
+                        IconButton(onClick = ::togglePlay, modifier = Modifier.size(64.dp)) {
                             // Icon morph: the old glyph shrinks/spins out while the new one springs in.
-                            val glyph = when { ended -> Icons.Rounded.Replay; isPlaying -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow }
+                            val glyph = when { ended -> Icons.Rounded.Replay; isPlaying || (buffering && wantsPlay) -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow }
                             androidx.compose.animation.AnimatedContent(
                                 targetState = glyph,
                                 transitionSpec = {
@@ -554,8 +561,13 @@ fun VideoControls(
                 ) {
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         val shown = scrubFraction?.let { (it * duration).toLong() } ?: position
-                        Text(formatDuration(shown / 1000), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("  /  ${formatDuration(duration / 1000)}", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                        if (live) LiveBadge(
+                            behind = player.currentLiveOffset.let { it != androidx.media3.common.C.TIME_UNSET && it > 30_000 },
+                            onGoLive = { player.seekToDefaultPosition(); player.play(); interactions++ }
+                        ) else {
+                            Text(formatDuration(shown / 1000), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("  /  ${formatDuration(duration / 1000)}", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                        }
                         Spacer(Modifier.weight(1f))
                         CtlButton(if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, "Fullscreen", size = 26, onClick = onToggleFullscreen)
                     }
@@ -593,6 +605,7 @@ fun VideoControls(
                         loopA = if (duration > 0) loopAMs?.let { it.toFloat() / duration } else null,
                         loopB = if (duration > 0) loopBMs?.let { it.toFloat() / duration } else null,
                         loopActive = loopActive,
+                        scrubbing = scrubFraction != null,
                         onScrub = { scrubFraction = it; interactions++ },
                         onScrubEnd = { f -> player.seekTo((f * duration).toLong()); position = (f * duration).toLong(); scrubFraction = null }
                     )
@@ -617,6 +630,19 @@ fun VideoControls(
 private fun CtlButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, size: Int = 24, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size((size + 20).dp)) {
         Icon(icon, desc, tint = Color.White, modifier = Modifier.size(size.dp))
+    }
+}
+
+/** Live streams have no meaningful "0:00 / 0:00": a red dot at the live edge, a grey one (tap to catch up) behind it. */
+@Composable
+private fun LiveBadge(behind: Boolean, onGoLive: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).clickable(enabled = behind, onClick = onGoLive).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (behind) Color(0xFFBDBDBD) else Color(0xFFE53935)))
+        Spacer(Modifier.width(6.dp))
+        Text(if (behind) "Go to live" else "LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -666,16 +692,19 @@ private fun SeekBar(
     loopA: Float? = null,
     loopB: Float? = null,
     loopActive: Boolean = false,
+    scrubbing: Boolean = false,
     onScrub: (Float) -> Unit,
     onScrubEnd: (Float) -> Unit
 ) {
     var width by remember { mutableFloatStateOf(1f) }
     var last by remember { mutableFloatStateOf(0f) }
     val accent = MaterialTheme.colorScheme.primary
+    // The bar and its handle grow while a finger is on them.
+    val grow by animateFloatAsState(if (scrubbing) 1f else 0f, label = "seekGrow")
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(24.dp)
+            .height(32.dp)
             .padding(horizontal = 12.dp)
             .pointerInput(Unit) {
                 width = size.width.toFloat()
@@ -693,7 +722,7 @@ private fun SeekBar(
             }
     ) {
         val cy = size.height / 2f
-        val h = 3.dp.toPx()
+        val h = (3f + 2f * grow).dp.toPx()
         val r = CornerRadius(h / 2, h / 2)
         drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, cy - h / 2), Size(size.width, h), r)
         drawRoundRect(Color.White.copy(alpha = 0.45f), Offset(0f, cy - h / 2), Size(size.width * buffered.coerceIn(0f, 1f), h), r)
@@ -711,7 +740,7 @@ private fun SeekBar(
         listOfNotNull(loopA, loopB).forEach { m ->
             drawRect(LoopColor, Offset(size.width * m.coerceIn(0f, 1f) - tickW / 2, cy - tickH / 2), Size(tickW, tickH))
         }
-        drawCircle(accent, 6.dp.toPx(), Offset(size.width * fraction.coerceIn(0f, 1f), cy))
+        drawCircle(accent, (6f + 3f * grow).dp.toPx(), Offset(size.width * fraction.coerceIn(0f, 1f), cy))
     }
 }
 

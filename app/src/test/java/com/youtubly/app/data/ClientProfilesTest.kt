@@ -77,4 +77,10 @@ class ClientProfilesTest {
         assertTrue(list.all { it.clientName == "VISIONOS" || it.clientName == "IOS_PRODUCER" })
         assertEquals("the kids-video client must be in the committed list", true, list.any { it.id == "ios-producer" })
     }
+
+    @Test fun `the list date is read, and a broken file has none`() {
+        assertEquals("2026-12-20", ClientProfiles.dateOf("""{"schema":1,"updated":"2026-12-20","profiles":[]}"""))
+        org.junit.Assert.assertNull(ClientProfiles.dateOf("<html>"))
+        org.junit.Assert.assertNull(ClientProfiles.dateOf("""{"schema":1}"""))
+    }
 }

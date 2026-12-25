@@ -49,6 +49,8 @@ class ConnectivityObserver @Inject constructor(
                 trySend(validated.isNotEmpty())
             }
         }
+        // With no network at all (flight mode at launch) no callback ever comes, so say so here.
+        if (connectivityManager != null && connectivityManager.activeNetwork == null) trySend(false)
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()

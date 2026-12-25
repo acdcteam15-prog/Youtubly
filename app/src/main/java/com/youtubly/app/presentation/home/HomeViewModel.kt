@@ -129,7 +129,8 @@ class HomeViewModel @Inject constructor(
             // Show the saved copy of this feed right away (or keep what is on screen), then refresh.
             val cached = if (_uiState.value is HomeUiState.Success) null
                 else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { feedCache.read(feed.cacheKey()) }
-            val shown = (_uiState.value as? HomeUiState.Success)?.takeIf { it.videos.isNotEmpty() }
+            // loadingMore belongs to the request just cancelled: left on, it blocked endless scrolling for good.
+            val shown = (_uiState.value as? HomeUiState.Success)?.takeIf { it.videos.isNotEmpty() }?.copy(loadingMore = false)
                 ?: cached?.takeIf { it.isNotEmpty() }?.let { HomeUiState.Success(it) }
             _uiState.value = shown ?: HomeUiState.Loading
             _refreshing.value = shown != null
@@ -168,7 +169,8 @@ class HomeViewModel @Inject constructor(
         val feed = _feed.value ?: return
         val s = _uiState.value as? HomeUiState.Success ?: return
         val token = s.continuation ?: return
-        if (s.loadingMore || feed is Feed.Explore) return
+        // Not while a refresh runs: its result would be overwritten by the old list plus one page.
+        if (s.loadingMore || _refreshing.value || feed is Feed.Explore) return
         _uiState.value = s.copy(loadingMore = true)
         job = viewModelScope.launch {
             accountRepository.feed(feed.toAccountFeed(), token).fold(

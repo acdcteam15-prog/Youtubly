@@ -164,7 +164,7 @@ fun MiniPlayer(
                 )
                 SmallIcon(if (snap.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play/pause") {
                     val p = controller.player
-                    if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() }
+                    if (snap.playing) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() }
                 }
                 SmallIcon(Icons.Rounded.Close, "Close") { controller.stop(); com.youtubly.app.playback.PipState.lastPlayerRoute.value = null }
             }
