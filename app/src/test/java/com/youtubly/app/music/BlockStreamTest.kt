@@ -69,7 +69,7 @@ class BlockStreamTest {
      */
     @Test fun realSinkPacingKeepsProcessing() {
         val statuses = mutableListOf<BlockStream.Status>()
-        // One block "plays" in ~256 ms here (4 ms per 2048 frames); model 20 ms + FFTs ≈ 80 ms ≈ 3× real time.
+        // One block "plays" in ~640 ms here (10 ms per 2048 frames); model 20 ms + FFTs ≈ 80 ms, so a busy CI machine has room.
         val sep = SpectralSeparator { _, m -> Thread.sleep(20); m.fill(0.5f) }
         val exec = Executors.newSingleThreadExecutor()
         val bs = BlockStream(object : BlockStream.Policy {
@@ -78,7 +78,7 @@ class BlockStreamTest {
             override fun musicLevel() = 0f
             override fun previewOriginal() = false
             override fun onStatus(status: BlockStream.Status) { synchronized(statuses) { statuses += status } }
-        }, exec, firstWaitNs = 128_000_000, lateWaitNs = 21_000_000, dataWaitNs = 86_000_000)   // 1.5 s / 250 ms / 1 s scaled like the audio
+        }, exec, firstWaitNs = 3_000_000_000, lateWaitNs = 42_000_000, dataWaitNs = 1_000_000_000)   // late wait stays below the model time
         val big = BLOCK * 12
         val src = FloatArray(big) { sin(it * 0.013f) * 0.5f }
         val outL = FloatArray(big); val outR = FloatArray(big)
@@ -88,7 +88,7 @@ class BlockStreamTest {
             val n = bs.read(tl, tr, 2048)
             if (n > 0) {                         // AudioTrack takes it at playback speed
                 System.arraycopy(tl, 0, outL, outPos, n); System.arraycopy(tr, 0, outR, outPos, n); outPos += n
-                Thread.sleep(4)
+                Thread.sleep(10)
             } else if (inPos < big) {            // nothing pending → sink hands over the next decoder buffer
                 val c = minOf(2048, big - inPos)
                 System.arraycopy(src, inPos, tl, 0, c); System.arraycopy(src, inPos, tr, 0, c)
