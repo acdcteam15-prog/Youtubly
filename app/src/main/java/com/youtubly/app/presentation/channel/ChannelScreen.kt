@@ -71,7 +71,13 @@ import com.youtubly.app.presentation.components.SkeletonFeed
 import com.youtubly.app.presentation.components.VideoCard
 import com.youtubly.app.presentation.components.formatCount
 import com.youtubly.app.presentation.components.shimmer
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderRow
 import com.youtubly.app.presentation.theme.BrandGradient
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.fieldColors
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -100,7 +106,7 @@ fun ChannelScreen(
     com.youtubly.app.presentation.components.Refreshable(
         refreshing = refreshing,
         onRefresh = { viewModel.load(channelUrl, force = true) },
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        modifier = Modifier.fillMaxSize().pageBackground()
     ) {
         AnimatedContent(
             targetState = state,
@@ -133,19 +139,19 @@ fun ChannelScreen(
         }
         IconButton(
             onClick = onBack,
-            modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+            modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.35f))
+        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Tokens.c.kTextOnDark) }
         if (state is ChannelUiState.Success) {
             IconButton(
                 onClick = viewModel::openSearch,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
-            ) { Icon(Icons.Rounded.Search, "Search this channel", tint = Color.White) }
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp).clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.35f))
+            ) { Icon(Icons.Rounded.Search, "Search this channel", tint = Tokens.c.kTextOnDark) }
             // The three-dot menu next to search: Channel settings.
             Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 64.dp)) {
                 IconButton(
                     onClick = { menuOpen = true },
-                    modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
-                ) { Icon(Icons.Rounded.MoreVert, "More", tint = Color.White) }
+                    modifier = Modifier.clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.35f))
+                ) { Icon(Icons.Rounded.MoreVert, "More", tint = Tokens.c.kTextOnDark) }
                 androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text("Channel settings") },
@@ -190,18 +196,15 @@ private fun ChannelSearchOverlay(
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-        androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Column(Modifier.fillMaxSize().pageBackground().statusBarsPadding()) {
+        HeaderRow(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
             IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close search") }
             androidx.compose.material3.OutlinedTextField(
                 value = state.query,
                 onValueChange = onQuery,
                 singleLine = true,
                 placeholder = { Text("Search $channelName", maxLines = 1) },
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = PillShape, colors = fieldColors(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide(); onSubmit() }),
                 trailingIcon = {
@@ -438,7 +441,7 @@ private fun ChannelContent(
                         VideoSort.entries.forEach { o ->
                             androidx.compose.material3.FilterChip(
                                 selected = activeSort == o, onClick = { onSort(o) },
-                                label = { Text(o.label) }, shape = MaterialTheme.shapes.extraLarge
+                                label = { Text(o.label) }, shape = PillShape
                             )
                         }
                     }
@@ -522,7 +525,7 @@ private fun PlaylistCard(
     androidx.compose.foundation.layout.Column(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 8.dp)
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large).cardFill(Tokens.c.kCardBg)) {
             BlurredAsyncImage(
                 model = p.thumbnailUrl,
                 contentDescription = p.title,
@@ -533,12 +536,12 @@ private fun PlaylistCard(
             // Count badge, like YouTube's playlist side panel.
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(8.dp).clip(MaterialTheme.shapes.small)
-                    .background(Color.Black.copy(alpha = 0.75f)).padding(horizontal = 8.dp, vertical = 4.dp)
+                    .background(Tokens.c.kScrimLo).padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.PlaylistPlay, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.PlaylistPlay, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(if (p.videoCount >= 0) "${formatCount(p.videoCount)} videos" else "Playlist", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Text(if (p.videoCount >= 0) "${formatCount(p.videoCount)} videos" else "Playlist", color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -559,7 +562,7 @@ private fun PlaylistCard(
             Text(
                 if (watched >= total) "All $total watched" else "$watched of $total watched",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (watched > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (watched > 0) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

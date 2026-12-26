@@ -1,3 +1,16 @@
+## 2.1.0
+- **All 20 themes of Booky, with exactly the same colours, in light and dark.** Every screen, sheet, menu, widget and notification follows them. Settings > Look and feel > Appearance shows and changes them.
+- **A new theme every day, the same one as Booky on the same day.** It changes at Fajr. Friday, Ramadan, the Eids and National Day have their own look, and a silent note at sunrise names the day's theme.
+- **Ten accent colours, three corner styles, gradients and background patterns.** "Surprise me" picks another theme.
+- **Saved looks.** Keep your favourite combinations and bring one back with a tap.
+- **The app icon and the splash screen follow the theme.** The icon changes a moment after you leave the app, when nothing is playing.
+- **The Appearance page, widgets and morning note also speak Arabic,** right to left.
+- The font is Booky's. Choosing a time now uses a dialog in the theme's colours.
+- The look is part of Backup and restore.
+- Removed: wallpaper colours, tinted surfaces, the old accents and the Black mode (it became the Black theme in dark).
+- Fixed: the "update available" card on Home sat under the clock.
+- Also includes everything listed under 2.0.6.
+
 ## 2.0.6
 - **A queued download no longer fails because its link expired.** Downloads that waited for Wi-Fi, night hours or the battery now fetch a new link and carry on.
 - **Automatic channel downloads now serve every channel on each run.** Only the first one was handled before, and a video that could not be queued was never tried again.

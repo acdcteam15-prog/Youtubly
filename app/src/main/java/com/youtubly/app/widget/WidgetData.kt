@@ -19,7 +19,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,16 +31,13 @@ interface WidgetEntryPoint {
     fun watchHistoryDao(): WatchHistoryDao
     fun playerController(): PlayerController
     fun videoRepository(): com.youtubly.app.domain.repository.VideoRepository
-    fun userPreferences(): com.youtubly.app.data.local.datastore.UserPreferences
 }
 
 data class NowPlaying(val title: String, val subtitle: String?, val isPlaying: Boolean, val videoUrl: String?, val thumb: Bitmap?)
 data class ContinueItem(val title: String, val channel: String, val url: String, val remainingSec: Long, val progress: Float, val thumb: Bitmap?, val startMs: Long = 0L)
 data class WidgetState(
     val nowPlaying: NowPlaying?,
-    val continueItem: ContinueItem?,
-    /** The app's accent (or the wallpaper accent when Material You is on). */
-    val accent: androidx.compose.ui.graphics.Color = com.youtubly.app.presentation.theme.Ember
+    val continueItem: ContinueItem?
 )
 
 object WidgetData {
@@ -86,23 +82,8 @@ object WidgetData {
                 startMs = e.lastPositionMs
             )
         }
-        return WidgetState(nowPlaying, cont, loadAccent(context, ep))
+        return WidgetState(nowPlaying, cont)
     }
-
-    private suspend fun loadAccent(context: Context, ep: WidgetEntryPoint): androidx.compose.ui.graphics.Color =
-        runCatching {
-            val prefs = ep.userPreferences()
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
-                prefs.dynamicColor.first()
-            ) {
-                // Same tone the dark dynamic scheme uses for primary.
-                androidx.compose.ui.graphics.Color(context.getColor(android.R.color.system_accent1_200))
-            } else {
-                val idx = prefs.accent.first()
-                (com.youtubly.app.presentation.theme.Accents.getOrNull(idx)
-                    ?: com.youtubly.app.presentation.theme.Accents.first()).color
-            }
-        }.getOrDefault(com.youtubly.app.presentation.theme.Ember)
 
     /** Small bitmap (RemoteViews have a size budget), software-backed so it can be parcelled. */
     private suspend fun loadThumb(context: Context, url: String?): Bitmap? {

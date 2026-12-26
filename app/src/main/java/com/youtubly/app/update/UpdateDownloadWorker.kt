@@ -23,7 +23,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.youtubly.app.MainActivity
+import com.youtubly.app.AppActivity
 import com.youtubly.app.R
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -84,6 +84,7 @@ class UpdateDownloadWorker @AssistedInject constructor(
         manager.createNotificationChannel(NotificationChannel(DOWNLOAD_CHANNEL, "Update download", NotificationManager.IMPORTANCE_LOW))
         val builder = NotificationCompat.Builder(appContext, DOWNLOAD_CHANNEL)
             .setSmallIcon(R.drawable.ic_tile_play)
+            .setColor(com.youtubly.app.look.Themes.notifyColor(appContext))
             .setContentTitle("Downloading the Youtubly update")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -99,13 +100,14 @@ class UpdateDownloadWorker @AssistedInject constructor(
         val manager = appContext.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(READY_CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT))
         val open = Intent(Intent.ACTION_VIEW, Uri.parse("youtubly://updates"))
-            .setClass(appContext, MainActivity::class.java)
+            .setClass(appContext, AppActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(appContext, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         manager.notify(
             READY_ID,
             NotificationCompat.Builder(appContext, READY_CHANNEL)
                 .setSmallIcon(R.drawable.ic_tile_play)
+                .setColor(com.youtubly.app.look.Themes.notifyColor(appContext))
                 .setContentTitle("Youtubly ${info.versionName} is ready to install")
                 .setContentText("Tap to install it now")
                 .setContentIntent(pending)

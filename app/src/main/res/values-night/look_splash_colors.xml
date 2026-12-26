@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make_theme_icons.py: do not edit -->
+<resources>
+    <color name="splash_booky">#0D1815</color>
+    <color name="splash_booky_mark">#D8B24A</color>
+    <color name="splash_classic">#121120</color>
+    <color name="splash_classic_mark">#F5A623</color>
+    <color name="splash_paper">#17110B</color>
+    <color name="splash_paper_mark">#F2C768</color>
+    <color name="splash_sky">#0A1222</color>
+    <color name="splash_sky_mark">#FFC04D</color>
+    <color name="splash_mint">#081816</color>
+    <color name="splash_mint_mark">#FF9C73</color>
+    <color name="splash_ocean">#07151F</color>
+    <color name="splash_ocean_mark">#FF8A65</color>
+    <color name="splash_forest">#0B1913</color>
+    <color name="splash_forest_mark">#E8B64A</color>
+    <color name="splash_rose">#1A0B14</color>
+    <color name="splash_rose_mark">#FFB066</color>
+    <color name="splash_graphite">#121418</color>
+    <color name="splash_graphite_mark">#F5B14A</color>
+    <color name="splash_black">#000000</color>
+    <color name="splash_black_mark">#F5A623</color>
+    <color name="splash_emerald">#081C16</color>
+    <color name="splash_emerald_mark">#E3BE5C</color>
+    <color name="splash_midnight">#0A1020</color>
+    <color name="splash_midnight_mark">#E9BF62</color>
+    <color name="splash_lavender">#15101F</color>
+    <color name="splash_lavender_mark">#F2A7CD</color>
+    <color name="splash_sunset">#1C100C</color>
+    <color name="splash_sunset_mark">#FFC46B</color>
+    <color name="splash_coffee">#17100C</color>
+    <color name="splash_coffee_mark">#E8B777</color>
+    <color name="splash_olive">#13150B</color>
+    <color name="splash_olive_mark">#E0B25F</color>
+    <color name="splash_cherry">#1B0A0E</color>
+    <color name="splash_cherry_mark">#EDBE7A</color>
+    <color name="splash_arctic">#10171D</color>
+    <color name="splash_arctic_mark">#84D3DE</color>
+    <color name="splash_turquoise">#071A1C</color>
+    <color name="splash_turquoise_mark">#F2A277</color>
+    <color name="splash_coral">#1D0F12</color>
+    <color name="splash_coral_mark">#6FD1C8</color>
+</resources>

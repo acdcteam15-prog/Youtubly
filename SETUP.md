@@ -25,7 +25,7 @@ Android installs an update only when it is signed with the same key as the app o
 
 ## Every later update
 1. Claude gives you a new project zip: unzip it over your folder (same place).
-2. Double-click **Rebuild-APK.bat**, answer "what changed?", wait ~10 minutes, install the APK it downloads.
+2. Double-click **Rebuild-APK.bat** and leave it. It asks nothing: it sends the changes, builds, downloads the new APK into `APK` and closes by itself (~10 minutes). The version and the update notes come from the top of `CHANGES.md`.
 3. Or skip the PC for the install: on the phone, *Settings > App updates* shows the new build (also a banner on Home and a notification) and installs it with one tap.
 
 If a build fails, the wizard saves the error as `build-error.txt` and opens it. Copy all of it and send it to Claude.

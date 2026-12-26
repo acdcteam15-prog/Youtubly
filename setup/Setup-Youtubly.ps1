@@ -14,6 +14,9 @@ $ErrFile = Join-Path $Root 'build-error.txt'
 $KeyDir  = Join-Path $env:USERPROFILE 'Youtubly-signing'
 $script:Repo = $null
 $script:User = $null
+$script:ErrSaved = $false
+$script:Failed = $false
+$script:Result = ''
 
 # ---------------------------------------------------------------- small helpers
 function Say([string]$t, [string]$c = 'Gray') { Write-Host $t -ForegroundColor $c }
@@ -22,6 +25,25 @@ function Ok([string]$t) { Write-Host "   OK  $t" -ForegroundColor Green }
 
 # SETUP_AUTO=1 (set by Remoty or any unattended caller): every question takes its default answer, nothing waits.
 function IsAuto { return ($env:SETUP_AUTO -eq '1') }
+
+# Tells git and gh never to stop and ask. A question nobody answers would leave the window hanging forever.
+function Set-Quiet {
+    if (-not (IsAuto)) { return }
+    $env:GH_PROMPT_DISABLED = '1'
+    $env:GIT_TERMINAL_PROMPT = '0'
+    $env:GCM_INTERACTIVE = 'never'
+    $env:GIT_EDITOR = 'true'
+}
+
+# Sends main to GitHub; a short network drop is retried.
+function Push-Main([string]$failText) {
+    for ($i = 1; $i -le 4; $i++) {
+        & git push -u origin main
+        if ($LASTEXITCODE -eq 0) { return }
+        if ($i -lt 4) { Say "   Sending did not work, trying again ($i of 3)..." 'Yellow'; Start-Sleep (5 * $i); Sync-Remote }
+    }
+    throw $failText
+}
 
 # The question is printed as a complete line BEFORE waiting, so consoles that show output line by line
 # (Remoty's live console, some terminals) display it. A bare prompt has no line break and stays invisible.
@@ -158,12 +180,15 @@ function Ensure-Tools {
 function Ensure-Login {
     Step 'Step 2 - sign in to GitHub'
     & gh auth status *> $null
+    # No connection for a moment looks the same as 'not signed in': try a few times before asking for a sign-in.
+    for ($i = 0; $i -lt 3 -and $LASTEXITCODE -ne 0 -and (IsAuto); $i++) { Start-Sleep 5; & gh auth status *> $null }
     if ($LASTEXITCODE -ne 0) {
         Say '   A web page opens. Sign in to GitHub there and type the short code that appears in this window.' 'Yellow'
         & gh auth login --hostname github.com --git-protocol https --web --scopes 'repo,workflow'
         if ($LASTEXITCODE -ne 0) { throw 'GitHub sign-in did not finish. Run this again.' }
     }
     & gh auth setup-git 2>$null
+    Set-Quiet
     $script:User = GhOut api user --jq .login
     if (-not $script:User) { throw 'Could not read your GitHub name. Run this again.' }
     Ok "Signed in as $($script:User)"
@@ -201,7 +226,18 @@ function Sync-Remote {
         Say '   This folder is a new copy of the project: attaching it to the existing repository history.' 'Gray'
         & git reset --soft origin/main
     } else {
+        $before = (& git rev-parse HEAD)
         & git pull --rebase --autostash origin main 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            & git rebase --abort *> $null
+            throw 'GitHub has changes that clash with this folder. Nothing was sent. Send this message to Claude.'
+        }
+        if (& git ls-files -u) {
+            # Both sides changed the same lines. Put the folder back exactly as it was (git kept the changes in its stash).
+            & git reset --hard $before *> $null
+            & git stash pop *> $null
+            throw 'GitHub has changes that clash with this folder. Nothing was sent. Send this message to Claude.'
+        }
     }
 }
 
@@ -223,8 +259,7 @@ function Ensure-Repo {
         Ok "Repository: $($script:Repo)"
         Sync-Remote
         [void](Commit-All 'Youtubly')
-        & git push -u origin main
-        if ($LASTEXITCODE -ne 0) { throw 'Could not send the project to GitHub.' }
+        Push-Main 'Could not send the project to GitHub.'
         Ok 'Project is on GitHub'
         return
     }
@@ -288,6 +323,8 @@ function Save-Signing([string]$file, [string]$alias, [string]$storePw, [string]$
 function Ensure-Signing([bool]$force = $false) {
     Step 'Step 4 - signing key (lets the app update itself later)'
     $list = GhOut secret list --repo $script:Repo
+    # Never guess here: replacing the saved key by mistake would stop every future update from installing.
+    if ($null -eq $list) { throw 'Could not check the signing key on GitHub. Check the internet connection and run this again.' }
     if (($list -match 'KEYSTORE_BASE64') -and (-not $force)) { Ok 'A signing key is already saved'; return }
 
     Say '   Android only installs an update if it is signed with the SAME key as the app on your phone.' 'Gray'
@@ -361,6 +398,7 @@ function Show-BuildError([string]$runId) {
     Say '   The build failed. The error is saved here (short, ready to copy):' 'Red'
     Say "   $ErrFile" 'Yellow'
     Say '   Open it, copy everything, and send it to Claude - it will be fixed and you press Rebuild-APK.bat again.' 'Yellow'
+    $script:ErrSaved = $true
     Start-Process notepad.exe $ErrFile
 }
 
@@ -372,17 +410,56 @@ function Get-RunIds {
     return $ids
 }
 
+# Waits until GitHub itself says the build is finished. 'gh run watch' also stops when this PC loses the internet
+# for a moment, which must not be reported as a failed build.
+function Wait-Run([string]$id) {
+    $misses = 0
+    while ($true) {
+        & gh run watch $id --repo $script:Repo --interval 10
+        $state = GhOut run view $id --repo $script:Repo --json conclusion --jq .conclusion     # empty while it is running
+        if ($state) { $script:Result = $state; return }
+        if ($null -eq $state) { $misses++ } else { $misses = 0 }
+        if ($misses -ge 40) { throw 'No connection to GitHub for a long time. The build goes on there: run Rebuild-APK.bat again later.' }
+        Start-Sleep 15
+    }
+}
+
+# True when the build stopped because of the network, not because of the app's code.
+function Test-NetworkFailure([string]$id) {
+    $log = & gh run view $id --repo $script:Repo --log-failed 2>$null | Out-String
+    if ($log -match '(?m)(^|\s)e: file:|There were failing tests') { return $false }
+    return ($log -match 'Read timed out|Connection reset|Connection timed out|status code 5\d\d|lost communication with the server|Temporary failure in name resolution')
+}
+
 # Waits for a build to finish, then downloads its APK.
 function Follow-Run([string]$id) {
     Say "   Build page: https://github.com/$($script:Repo)/actions/runs/$id" 'Gray'
-    & gh run watch $id --repo $script:Repo --exit-status
-    if ($LASTEXITCODE -ne 0) { Show-BuildError $id; throw 'Build failed (see above).' }
+    Wait-Run $id
+    if ($script:Result -ne 'success' -and (Test-NetworkFailure $id)) {
+        Say '   The build machine lost its connection. Starting that part again by itself...' 'Yellow'
+        & gh run rerun $id --failed --repo $script:Repo | Out-Null
+        if ($LASTEXITCODE -eq 0) { Start-Sleep 15; Wait-Run $id }
+    }
+    if ($script:Result -ne 'success') { Show-BuildError $id; throw 'Build failed (see above).' }
 
     Step 'Downloading the APK'
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-    Get-ChildItem $OutDir -Filter *.apk -ErrorAction SilentlyContinue | Remove-Item -Force
-    & gh release download --repo $script:Repo --pattern '*.apk' --dir $OutDir --clobber
-    if ($LASTEXITCODE -ne 0) { throw 'The build worked but the download failed. Open the Releases page (menu 5) and download the APK there.' }
+    # The previous APK is only removed once the new one is here.
+    $new = Join-Path $OutDir 'new'
+    $done = $false
+    for ($i = 1; $i -le 4 -and -not $done; $i++) {
+        if (Test-Path $new) { Remove-Item $new -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $new | Out-Null
+        & gh release download --repo $script:Repo --pattern '*.apk' --dir $new --clobber
+        if ($LASTEXITCODE -eq 0) { $done = $true } elseif ($i -lt 4) { Say '   Download interrupted, trying again...' 'Yellow'; Start-Sleep (5 * $i) }
+    }
+    if ($done) {
+        Get-ChildItem $OutDir -Filter *.apk -ErrorAction SilentlyContinue | Remove-Item -Force
+        Get-ChildItem $new -Filter *.apk | Move-Item -Destination $OutDir -Force
+        if (Test-Path $ErrFile) { Remove-Item $ErrFile -Force }       # an old error would only be confusing now
+    }
+    Remove-Item $new -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not $done) { throw 'The build worked but the download failed. Open the Releases page (menu 5) and download the APK there.' }
     $apk = Get-ChildItem $OutDir -Filter *.apk | Select-Object -First 1
     Ok "Your APK: $($apk.FullName)"
     Write-Host ''
@@ -469,6 +546,7 @@ function Do-Everything {
 function Do-Rebuild {
     Ensure-Tools
     Ensure-Login
+    if ((IsAuto) -and -not (Read-RepoFromGit)) { Do-Everything; return }     # first time on this PC: set it all up
     if (-not (Read-RepoFromGit)) { throw 'No repository yet. Run START-HERE.bat and choose 1 first.' }
     Step "Sending your changes to GitHub ($($script:Repo))"
     Ensure-GitIdentity
@@ -495,8 +573,7 @@ function Do-Rebuild {
         $notes = $autoNotes
         if ($notes -eq 'Improvements and fixes') { $notes = 'Rebuild' }
     }
-    & git push origin main
-    if ($LASTEXITCODE -ne 0) { throw 'Could not send the changes to GitHub.' }
+    Push-Main 'Could not send the changes to GitHub.'
     Ok 'Changes sent'
     Run-Release $notes
 }
@@ -531,16 +608,22 @@ function Open-Releases {
 function Guard([scriptblock]$action) {
     try { & $action }
     catch {
+        $script:Failed = $true
         Write-Host ''
         Write-Host "   !!  $($_.Exception.Message)" -ForegroundColor Red
         Say '   If this keeps happening, copy the red text and send it to Claude.' 'Yellow'
+        # Unattended, the window closes by itself, so the message has to survive it.
+        if ((IsAuto) -and -not $script:ErrSaved) {
+            Set-Content -Path $ErrFile -Value @('=== STOPPED BEFORE OR AFTER THE BUILD ===', $_.Exception.Message)
+            Start-Process notepad.exe $ErrFile
+        }
     }
 }
 
 # ---------------------------------------------------------------- entry point
 Refresh-Path
-if ($Mode -eq 'rebuild') { Guard { Do-Rebuild }; return }
-if ($Mode -eq 'everything') { Guard { Do-Everything }; return }
+if ($Mode -eq 'rebuild') { Guard { Do-Rebuild }; exit [int]$script:Failed }
+if ($Mode -eq 'everything') { Guard { Do-Everything }; exit [int]$script:Failed }
 
 while ($true) {
     Write-Host ''

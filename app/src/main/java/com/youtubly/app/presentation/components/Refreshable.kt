@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.youtubly.app.presentation.theme.Tokens
 
 /**
  * The app's one pull-to-refresh wrapper (Material3 [PullToRefreshBox]), so every screen
@@ -67,10 +68,10 @@ fun Refreshable(
                 contentAlignment = Alignment.Center
             ) {
                 if (refreshing) CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.primary
+                    modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = Tokens.c.kAccentDark
                 ) else CircularProgressIndicator(
                     progress = { pull.coerceAtMost(1f) * 0.85f },
-                    modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = Tokens.c.kAccentDark,
                     trackColor = Color.Transparent
                 )
             }

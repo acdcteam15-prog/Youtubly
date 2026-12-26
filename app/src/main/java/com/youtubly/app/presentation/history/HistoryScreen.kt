@@ -72,7 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,6 +87,12 @@ import com.youtubly.app.presentation.components.formatDuration
 import com.youtubly.app.presentation.components.shimmer
 import com.youtubly.app.presentation.components.thumbnailFor
 import com.youtubly.app.presentation.components.WatchProgressOverlay
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.switchColors
+import com.youtubly.app.presentation.theme.checkboxColors
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -122,14 +127,14 @@ fun HistoryScreen(
     BackHandler(enabled = selecting && !playerCovering()) { viewModel.endSelection() }
 
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().pageBackground().statusBarsPadding()) {
         if (selecting) {
             val visibleIds = days.orEmpty().flatMap { d -> d.entries.map { it.video.id } }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderRow(Modifier.padding(4.dp)) {
                 IconButton(onClick = viewModel::endSelection) { Icon(Icons.Rounded.Close, "Cancel selection") }
                 Text(
                     if (selection.isEmpty()) "Select videos" else "${selection.size} selected",
-                    style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f)
+                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { viewModel.selectAll(visibleIds) }, enabled = visibleIds.any { it !in selection }) {
                     Icon(Icons.Rounded.SelectAll, "Select all")
@@ -138,9 +143,9 @@ fun HistoryScreen(
                     Icon(Icons.Rounded.Delete, "Remove selected")
                 }
             }
-        } else Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        } else HeaderRow(Modifier.padding(4.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-            Text("History", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Text("History", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             Box {
                 IconButton(onClick = { menuOpen = true }, enabled = all.isNotEmpty()) { Icon(Icons.Rounded.MoreVert, "Cleanup options") }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -182,14 +187,14 @@ fun HistoryScreen(
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton(onClick = { viewModel.setQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") }
             },
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            shape = PillShape,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)
         )
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.PauseCircle, null, tint = MaterialTheme.colorScheme.secondary)
+            Icon(Icons.Rounded.PauseCircle, null, tint = Tokens.c.kAccentDark)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Pause history", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -199,7 +204,7 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Switch(checked = paused, onCheckedChange = viewModel::setPaused)
+            Switch(checked = paused, onCheckedChange = viewModel::setPaused, colors = switchColors())
         }
 
         val list = days
@@ -216,8 +221,8 @@ fun HistoryScreen(
                         Text(
                             day.label,
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 10.dp)
+                            color = Tokens.c.kAccentDark,
+                            modifier = Modifier.fillMaxWidth().background(Tokens.c.kBackground).padding(vertical = 10.dp)
                         )
                     }
                     adaptiveItems(day.entries, cols, key = { _, e -> e.video.id }) { _, entry ->
@@ -324,7 +329,7 @@ private fun ChannelPickerSheet(channels: List<HistoryChannel>, onPick: (String) 
                 singleLine = true,
                 placeholder = { Text("Find a channel") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = PillShape,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -356,13 +361,13 @@ private fun SwipeToRemove(onRemove: () -> Unit, content: @Composable () -> Unit)
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             val bg by animateColorAsState(
-                if (state.targetValue == SwipeToDismissBoxValue.EndToStart) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                if (state.targetValue == SwipeToDismissBoxValue.EndToStart) Tokens.c.error else Tokens.c.kSurfaceVariant,
                 label = "historySwipe"
             )
             Box(
                 Modifier.fillMaxSize().clip(MaterialTheme.shapes.large).background(bg).padding(end = 24.dp),
                 contentAlignment = Alignment.CenterEnd
-            ) { Icon(Icons.Rounded.Delete, "Remove", tint = Color.White) }
+            ) { Icon(Icons.Rounded.Delete, "Remove", tint = Tokens.c.onError) }
         }
     ) { content() }
 }
@@ -376,7 +381,7 @@ private fun HistoryRow(
 ) {
     val v = entry.video
     val bg by animateColorAsState(
-        if (selected == true) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        if (selected == true) MaterialTheme.colorScheme.primaryContainer else Tokens.c.kCardBg,
         label = "historyRowBg"
     )
     Row(
@@ -389,17 +394,17 @@ private fun HistoryRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selected != null) {
-            Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(end = 6.dp))
+            Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(end = 6.dp), colors = checkboxColors())
         }
         Box(Modifier.width(128.dp).aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium).shimmer()) {
             BlurredAsyncImage(thumbnailFor(v.thumbnailUrl), null, channel = com.youtubly.app.blur.channelKeyOf(v.uploaderUrl), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             if (v.duration > 0) {
                 Text(
                     formatDuration(v.duration),
-                    color = Color.White,
+                    color = Tokens.c.kTextOnDark,
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
-                        .clip(MaterialTheme.shapes.small).background(Color.Black.copy(alpha = 0.7f))
+                        .clip(MaterialTheme.shapes.small).background(Tokens.c.kScrimLo)
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }

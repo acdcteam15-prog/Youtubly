@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +24,8 @@ import coil3.request.allowHardware
 import coil3.request.SuccessResult
 import coil3.toBitmap
 import com.youtubly.app.domain.model.PreviewFrameSet
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
 
 /**
  * The storyboard frame for [positionMs], cropped out of its sheet image. Sheets are loaded
@@ -54,8 +55,8 @@ fun SeekPreviewFrame(frames: PreviewFrameSet, positionMs: Long, modifier: Modifi
         modifier
             .aspectRatio(ref.width.toFloat() / ref.height.coerceAtLeast(1))
             .clip(shape)
-            .background(Color.Black)
-            .border(2.dp, Color.White, shape)
+            .background(VideoFrame)
+            .border(2.dp, Tokens.c.kTextOnDark, shape)
     ) {
         Canvas(Modifier.matchParentSize()) {
             // Sheets can be smaller than width×rows (the last one often is) — clamp the source.

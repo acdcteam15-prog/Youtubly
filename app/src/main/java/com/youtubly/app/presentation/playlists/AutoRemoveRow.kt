@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.youtubly.app.presentation.theme.switchColors
 
 /** The "Remove videos as I finish them" option, shared by every place a playlist is created or saved. */
 @Composable
@@ -28,6 +29,6 @@ fun AutoRemoveRow(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modif
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 12.dp))
+        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 12.dp), colors = switchColors())
     }
 }

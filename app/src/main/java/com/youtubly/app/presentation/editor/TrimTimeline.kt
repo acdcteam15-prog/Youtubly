@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -33,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.youtubly.app.domain.editor.TimeRange
 import com.youtubly.app.domain.editor.TrimHandle
 import com.youtubly.app.domain.editor.TrimRules
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
 
 /** Horizontal inset so handles at 0 and at the very end stay fully visible and grabbable. */
 private val EdgeInset = 14.dp
@@ -65,9 +66,12 @@ fun TrimTimeline(
     val seek by rememberUpdatedState(onSeek)
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val insetPx = with(LocalDensity.current) { EdgeInset.toPx() }
-    val accent = MaterialTheme.colorScheme.primary
-    val placeholder = MaterialTheme.colorScheme.surfaceContainerHighest
+    val accent = Tokens.c.kAccent
+    val placeholder = Tokens.c.kSkeleton
     val cutColor = MaterialTheme.colorScheme.error
+    val shade = Tokens.c.kScrimLo
+    val light = Tokens.c.kTextOnDark
+    val grip = Tokens.c.kTextOnAccent
     val safeDuration = durationMs.coerceAtLeast(1)
 
     Box(
@@ -75,7 +79,7 @@ fun TrimTimeline(
             .fillMaxWidth()
             .height(64.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.Black)
+            .background(VideoFrame)
             .pointerInput(safeDuration, insetPx) {
                 fun toMs(x: Float): Long {
                     val span = (size.width - 2 * insetPx).coerceAtLeast(1f)
@@ -122,7 +126,6 @@ fun TrimTimeline(
             fun x(ms: Long) = insetPx + (ms.coerceIn(0, safeDuration).toFloat() / safeDuration) * span
             val xs = x(trim.startMs)
             val xe = x(trim.endMs)
-            val shade = Color.Black.copy(alpha = 0.6f)
             // Dim what gets cut away.
             if (xs > 0f) drawRect(shade, topLeft = Offset(0f, 0f), size = Size(xs, size.height))
             if (xe < size.width) drawRect(shade, topLeft = Offset(xe, 0f), size = Size(size.width - xe, size.height))
@@ -145,14 +148,13 @@ fun TrimTimeline(
             }
             // Handles.
             val hw = HandleWidth.toPx()
-            val grip = Color.White.copy(alpha = 0.9f)
             for (hx in listOf(xs, xe)) {
                 drawRoundRect(accent, topLeft = Offset(hx - hw / 2, 0f), size = Size(hw, size.height), cornerRadius = CornerRadius(hw / 2, hw / 2))
                 drawRect(grip, topLeft = Offset(hx - 1.dp.toPx(), size.height * 0.3f), size = Size(2.dp.toPx(), size.height * 0.4f))
             }
             // Playhead.
             val xp = x(positionMs)
-            drawRect(Color.White, topLeft = Offset(xp - 1.dp.toPx(), 0f), size = Size(2.dp.toPx(), size.height))
+            drawRect(light, topLeft = Offset(xp - 1.dp.toPx(), 0f), size = Size(2.dp.toPx(), size.height))
         }
     }
 }

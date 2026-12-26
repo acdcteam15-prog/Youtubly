@@ -4,13 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -39,13 +40,8 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
-import com.youtubly.app.MainActivity
+import com.youtubly.app.AppActivity
 import com.youtubly.app.R
-
-private val Bg = Color(0xFF14141C)
-private val TextMain = ColorProvider(Color(0xFFEDEDF5))
-private val TextDim = ColorProvider(Color(0xFF9A9AB0))
 
 class YoutublyWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -54,7 +50,8 @@ class YoutublyWidget : GlanceAppWidget() {
             com.youtubly.app.core.ErrorLog.record("Widget", e)
             WidgetState(null, null)
         }
-        provideContent { WidgetContent(context, state) }
+        val look = WidgetLook.of(context)
+        provideContent { WidgetContent(context, state, look) }
     }
 
     companion object {
@@ -96,49 +93,53 @@ class PlayContinueAction : ActionCallback {
 
 /** Opens a video through the same VIEW-link path as a browser tap (MainActivity.handleIntent). */
 internal fun openVideoIntent(context: Context, url: String?): Intent =
-    Intent(context, MainActivity::class.java).apply {
+    Intent(context, AppActivity::class.java).apply {
         if (url != null) { action = Intent.ACTION_VIEW; data = Uri.parse(url) }
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
 
 @Composable
-private fun WidgetContent(context: Context, state: WidgetState) {
+private fun WidgetContent(context: Context, state: WidgetState, look: WidgetLook) {
     Box(
-        GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(20.dp).background(Bg).padding(10.dp),
+        GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(look.corner).background(look.card).padding(10.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         val np = state.nowPlaying
         val cont = state.continueItem
         when {
             np != null -> ItemRow(
-                context = context,
-                label = if (np.isPlaying) "Now playing" else "Paused",
+                look = look,
+                label = if (np.isPlaying) look.t("Now playing", "يعمل الآن") else look.t("Paused", "متوقف مؤقتًا"),
                 title = np.title,
                 subtitle = np.subtitle,
                 thumb = np.thumb,
                 progress = null,
                 openIntent = openVideoIntent(context, np.videoUrl),
-                showPlayPause = true,
-                isPlaying = np.isPlaying,
-                accent = state.accent
+                playing = np.isPlaying,
+                buttonAction = actionRunCallback<PlayPauseAction>()
             )
             cont != null -> ItemRow(
-                context = context,
-                label = "Continue watching",
+                look = look,
+                label = look.t("Continue watching", "متابعة المشاهدة"),
                 title = cont.title,
-                subtitle = com.youtubly.app.core.metaLine(cont.channel.ifBlank { null }, cont.remainingSec.takeIf { it > 0 }?.let { "${formatLeft(it)} left" }, separator = " · "),
+                subtitle = com.youtubly.app.core.metaLine(
+                    cont.channel.ifBlank { null },
+                    cont.remainingSec.takeIf { it > 0 }?.let { look.t("${formatLeft(it)} left", "المتبقي ${formatLeft(it)}") }, separator = " · "
+                ),
                 thumb = cont.thumb,
                 progress = cont.progress,
                 openIntent = openVideoIntent(context, cont.url),
-                showPlayPause = false,
-                isPlaying = false,
-                accent = state.accent,
-                continueUrl = cont.url,
-                continueStartMs = cont.startMs
+                playing = false,
+                buttonAction = actionRunCallback<PlayContinueAction>(
+                    androidx.glance.action.actionParametersOf(UrlKey to cont.url, StartKey to cont.startMs)
+                )
             )
-            else -> Column(GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openVideoIntent(context, null)))) {
-                Text("Youtubly", style = TextStyle(color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold))
-                Text("Nothing to continue yet — tap to open", style = TextStyle(color = TextDim, fontSize = 12.sp))
+            else -> Column(
+                GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openVideoIntent(context, null))),
+                horizontalAlignment = if (look.arabic) Alignment.End else Alignment.Start
+            ) {
+                Text("Youtubly", style = TextStyle(color = look.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                Text(look.t("Nothing to continue yet — tap to open", "لا شيء لمتابعته بعد، المس للفتح"), style = TextStyle(color = look.dim, fontSize = 12.sp))
             }
         }
     }
@@ -146,66 +147,63 @@ private fun WidgetContent(context: Context, state: WidgetState) {
 
 @Composable
 private fun ItemRow(
-    context: Context,
+    look: WidgetLook,
     label: String,
     title: String,
     subtitle: String?,
     thumb: android.graphics.Bitmap?,
     progress: Float?,
     openIntent: Intent,
-    showPlayPause: Boolean,
-    isPlaying: Boolean,
-    accent: Color,
-    continueUrl: String? = null,
-    continueStartMs: Long = 0L
+    playing: Boolean,
+    buttonAction: Action
 ) {
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            GlanceModifier.defaultWeight().clickable(actionStartActivity(openIntent)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Image(
-                    provider = if (thumb != null) ImageProvider(thumb) else ImageProvider(R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = GlanceModifier.width(112.dp).height(63.dp).cornerRadius(10.dp).background(Color.Black)
-                )
-                if (progress != null && progress > 0f) {
-                    Spacer(GlanceModifier.height(3.dp))
-                    Row(GlanceModifier.width(112.dp).height(3.dp).background(Color(0x33FFFFFF))) {
-                        Box(GlanceModifier.width((112 * progress).dp).fillMaxHeight().background(accent)) {}
-                    }
+    val picture: @Composable () -> Unit = {
+        Column {
+            if (thumb != null) Image(
+                provider = ImageProvider(thumb), contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.width(112.dp).height(63.dp).cornerRadius(10.dp).background(look.placeholder)
+            ) else Image(
+                provider = ImageProvider(R.drawable.ic_tile_play), contentDescription = null, colorFilter = ColorFilter.tint(look.accentText),
+                modifier = GlanceModifier.width(112.dp).height(63.dp).cornerRadius(10.dp).background(look.placeholder).padding(16.dp)
+            )
+            if (progress != null && progress > 0f) {
+                Spacer(GlanceModifier.height(3.dp))
+                Row(GlanceModifier.width(112.dp).height(3.dp).background(look.track)) {
+                    Box(GlanceModifier.width((112 * progress).dp).fillMaxHeight().background(look.accent)) {}
                 }
             }
+        }
+    }
+    val words: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (look.arabic) Alignment.End else Alignment.Start) {
+            Text(label, style = TextStyle(color = look.accentText, fontSize = 11.sp, fontWeight = FontWeight.Medium))
+            Text(title, maxLines = 2, style = TextStyle(color = look.text, fontSize = 14.sp, fontWeight = FontWeight.Medium))
+            if (!subtitle.isNullOrBlank()) Text(subtitle, maxLines = 1, style = TextStyle(color = look.dim, fontSize = 12.sp))
+        }
+    }
+    val button: @Composable () -> Unit = {
+        Image(
+            provider = ImageProvider(if (playing) R.drawable.ic_tile_pause else R.drawable.ic_tile_play),
+            contentDescription = if (playing) look.t("Pause", "إيقاف مؤقت") else look.t("Play", "تشغيل"),
+            colorFilter = ColorFilter.tint(look.onAccent),
+            modifier = GlanceModifier.size(44.dp).cornerRadius(22.dp).background(look.accent).padding(10.dp).clickable(buttonAction)
+        )
+    }
+    val open = actionStartActivity(openIntent)
+    // Android lays widgets of this app out left to right, so in Arabic the order is turned around by hand.
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (look.arabic) {
+            button()
+            Spacer(GlanceModifier.width(6.dp))
+            Box(GlanceModifier.defaultWeight().clickable(open), contentAlignment = Alignment.CenterEnd) { words() }
             Spacer(GlanceModifier.width(10.dp))
-            Column {
-                Text(label, style = TextStyle(color = ColorProvider(accent), fontSize = 11.sp, fontWeight = FontWeight.Medium))
-                Text(title, maxLines = 2, style = TextStyle(color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.Medium))
-                if (!subtitle.isNullOrBlank()) Text(subtitle, maxLines = 1, style = TextStyle(color = TextDim, fontSize = 12.sp))
-            }
-        }
-        if (!showPlayPause && continueUrl != null) {
+            Box(GlanceModifier.clickable(open)) { picture() }
+        } else {
+            Box(GlanceModifier.clickable(open)) { picture() }
+            Spacer(GlanceModifier.width(10.dp))
+            Box(GlanceModifier.defaultWeight().clickable(open), contentAlignment = Alignment.CenterStart) { words() }
             Spacer(GlanceModifier.width(6.dp))
-            Image(
-                provider = ImageProvider(android.R.drawable.ic_media_play),
-                contentDescription = "Play",
-                modifier = GlanceModifier.size(44.dp).cornerRadius(22.dp).background(accent).padding(10.dp)
-                    .clickable(
-                        actionRunCallback<PlayContinueAction>(
-                            androidx.glance.action.actionParametersOf(UrlKey to continueUrl, StartKey to continueStartMs)
-                        )
-                    )
-            )
-        }
-        if (showPlayPause) {
-            Spacer(GlanceModifier.width(6.dp))
-            Image(
-                provider = ImageProvider(if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
-                contentDescription = if (isPlaying) "Pause" else "Play",
-                modifier = GlanceModifier.size(44.dp).cornerRadius(22.dp).background(accent).padding(10.dp)
-                    .clickable(actionRunCallback<PlayPauseAction>())
-            )
+            button()
         }
     }
 }

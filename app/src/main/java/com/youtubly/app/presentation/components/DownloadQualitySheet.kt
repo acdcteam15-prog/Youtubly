@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.youtubly.app.domain.model.DownloadOption
 import com.youtubly.app.domain.model.DownloadOptions
 import com.youtubly.app.domain.model.StreamInfoResult
+import com.youtubly.app.presentation.theme.Tokens
 
 /** Lists every single-file stream (muxed video+audio, then audio bitrates) to download. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,7 +83,7 @@ private fun Header(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = Tokens.c.kAccentDark,
         modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp)
     )
 }
@@ -99,7 +100,7 @@ private fun OptionRow(option: DownloadOption, onPick: (DownloadOption) -> Unit) 
         Icon(
             if (option.audioOnly) Icons.Rounded.Headphones else Icons.Rounded.Videocam,
             null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = Tokens.c.kAccentDark,
             modifier = Modifier.size(20.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surface)
         )
         Spacer(Modifier.width(16.dp))

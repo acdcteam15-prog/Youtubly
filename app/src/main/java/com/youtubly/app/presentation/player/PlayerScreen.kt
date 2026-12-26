@@ -131,10 +131,13 @@ import com.youtubly.app.presentation.components.formatCount
 import com.youtubly.app.presentation.components.prettyDate
 import com.youtubly.app.presentation.components.formatDuration
 import com.youtubly.app.presentation.components.rememberBranding
-import com.youtubly.app.presentation.theme.BrandGradient
-import com.youtubly.app.presentation.theme.BrandGradientH
-import com.youtubly.app.presentation.theme.Violet
 import kotlinx.coroutines.delay
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.BrandGradient
+import com.youtubly.app.presentation.theme.AccentFill
+import com.youtubly.app.presentation.theme.cardFill
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -240,13 +243,13 @@ fun PlayerScreen(
         success?.info?.chapters?.filter { it.startSeconds > 0 }?.map { it.startSeconds * 1000L }?.toLongArray() ?: LongArray(0)
     }
 
-    val pageBg = MaterialTheme.colorScheme.background
-    val miniBg = MaterialTheme.colorScheme.surfaceContainerHigh
+    val pageBg = Tokens.c.kBackground
+    val miniBg = Tokens.c.kSurface
     val statusTopPx = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
     val miniVideoWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { (MiniBarHeight * 16f / 9f).roundToPx() }
     Box(
         Modifier.fillMaxSize().drawBehind {
-            drawRect(if (inPip) Color.Black else androidx.compose.ui.graphics.lerp(pageBg, miniBg, collapseProgress()))
+            drawRect(if (inPip) VideoFrame else androidx.compose.ui.graphics.lerp(pageBg, miniBg, collapseProgress()))
         }
     ) {
         // Phase 8: on tablets the expanded player is two panes — video left, details right.
@@ -278,7 +281,7 @@ fun PlayerScreen(
             Box(
                 Modifier
                     .graphicsLayer { translationY = dragY; val k = 1f - (dragY / 2000f).coerceIn(0f, 0.25f); scaleX = k; scaleY = k }
-                    .background(Color.Black)
+                    .background(VideoFrame)
                     .then(
                         when {
                             inPip || fullscreen -> Modifier.fillMaxSize()
@@ -424,13 +427,13 @@ fun PlayerScreen(
                 Row(
                     Modifier
                         .clip(RoundedCornerShape(24.dp))
-                        .background(BrandGradientH)
+                        .background(BrandGradient)
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Shield, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Shield, null, tint = Tokens.c.kOnBrand, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(toast.orEmpty(), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    Text(toast.orEmpty(), color = Tokens.c.kOnBrand, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -542,7 +545,7 @@ private fun PlayerDetails(
                         } else {
                             Button(
                                 onClick = viewModel::toggleSubscribe,
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.surface)
+                                colors = ButtonDefaults.buttonColors()
                             ) { Text("Subscribe") }
                         }
                     }
@@ -659,7 +662,7 @@ private fun PlayerDetails(
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .cardFill(Tokens.c.kCardBg)
                 .clickable { scope.launch { listState.animateScrollToItem(0) } }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -756,7 +759,7 @@ private fun PlaybackSettingsSheet(s: PlayerUiState.Success, viewModel: PlayerVie
                     // Tap the value to go back to normal speed.
                     formatSpeed(s.speed),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = Tokens.c.kAccentDark,
                     modifier = Modifier.align(Alignment.CenterHorizontally).clickable { viewModel.setSpeed(1f) }.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
@@ -812,7 +815,7 @@ private fun PlaybackSettingsSheet(s: PlayerUiState.Success, viewModel: PlayerVie
                     (if (running.endOfVideo) "Stops at the end of this video" else "Stops in ${formatDuration(running.remainingMs / 1000)}") +
                         " · fades out over the last 30 s",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = Tokens.c.kAccentDark,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
@@ -885,10 +888,10 @@ private fun SettingChip(label: String, selected: Boolean, onClick: () -> Unit) {
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = PillShape,
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            selectedContainerColor = Tokens.c.kAccent,
+            selectedLabelColor = Tokens.c.kTextOnAccent
         )
     )
 }
@@ -903,11 +906,11 @@ private fun VoteBar(likes: Long?, dislikes: Long?) {
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.ThumbUp, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.ThumbUp, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             AnimatedCount(likes)
             Spacer(Modifier.weight(1f))
@@ -921,9 +924,9 @@ private fun VoteBar(likes: Long?, dislikes: Long?) {
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(Tokens.c.kProgressTrack)
         ) {
-            Box(Modifier.fillMaxWidth(ratio).height(6.dp).clip(CircleShape).background(BrandGradientH))
+            Box(Modifier.fillMaxWidth(ratio).height(6.dp).clip(CircleShape).background(AccentFill))
         }
     }
 }
@@ -954,14 +957,14 @@ private fun QueueBar(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .animateContentSize()
     ) {
         Row(
             Modifier.fillMaxWidth().clickable { showAll = !showAll }.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.PlaylistPlay, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Rounded.PlaylistPlay, null, tint = Tokens.c.kAccentDark)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(q.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -977,14 +980,14 @@ private fun QueueBar(
                     Modifier
                         .fillMaxWidth()
                         .clickable { onJump(i) }
-                        .background(if (i == q.index) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+                        .background(if (i == q.index) Tokens.c.kAccent.copy(alpha = 0.12f) else Color.Transparent)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         if (i == q.index) "▶" else "${i + 1}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (i == q.index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (i == q.index) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(28.dp)
                     )
                     Text(
@@ -1032,8 +1035,8 @@ private fun MiniBarControls(
         player.addListener(l)
         onDispose { player.removeListener(l) }
     }
-    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    val accent = MaterialTheme.colorScheme.primary
+    val track = Tokens.c.kProgressTrack
+    val accent = Tokens.c.kAccent
     Row(
         modifier
             .height(MiniBarHeight)
@@ -1081,13 +1084,13 @@ private fun ActionPill(icon: ImageVector, label: String, highlighted: Boolean = 
             .bounceClick(onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .then(
-                if (highlighted) Modifier.background(BrandGradientH)
-                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                if (highlighted) Modifier.background(AccentFill)
+                else Modifier.cardFill(Tokens.c.kSurfaceVariant)
             )
             .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val tint = if (highlighted) Color.White else MaterialTheme.colorScheme.onSurface
+        val tint = if (highlighted) Tokens.c.kTextOnAccent else MaterialTheme.colorScheme.onSurface
         Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
@@ -1100,7 +1103,7 @@ private fun SponsorStrip(s: PlayerUiState.Success) {
     val duration = s.info.video.duration.coerceAtLeast(1).toFloat()
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Shield, null, tint = Violet, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Shield, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 when {
@@ -1118,7 +1121,7 @@ private fun SponsorStrip(s: PlayerUiState.Success) {
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(Tokens.c.kProgressTrack)
         ) {
             Row(Modifier.fillMaxSize()) {
                 var cursor = 0f
@@ -1128,7 +1131,7 @@ private fun SponsorStrip(s: PlayerUiState.Success) {
                     val gap = start - cursor
                     if (gap > 0f) Spacer(Modifier.weight(gap))
                     val w = (end - start).coerceAtLeast(0.004f)
-                    Box(Modifier.weight(w).fillMaxSize().background(Violet))
+                    Box(Modifier.weight(w).fillMaxSize().background(Tokens.c.kAccent))
                     cursor = start + w
                 }
                 val rest = 1f - cursor
@@ -1208,13 +1211,13 @@ private fun DataSaverPill(modifier: Modifier = Modifier) {
     Row(
         modifier
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Tokens.c.kScrimLo)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.DataSaverOn, null, tint = Color.White, modifier = Modifier.size(14.dp))
+        Icon(Icons.Rounded.DataSaverOn, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
-        Text("Data saver", color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Text("Data saver", color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -1233,13 +1236,13 @@ private fun EngineStatusPill(status: String?, modifier: Modifier = Modifier) {
         Row(
             Modifier
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.72f))
+                .background(Tokens.c.kScrimLo)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Tokens.c.kTextOnDark, strokeWidth = 2.dp)
             Spacer(Modifier.width(10.dp))
-            Text(status ?: last, color = Color.White, style = MaterialTheme.typography.labelLarge)
+            Text(status ?: last, color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -1256,7 +1259,7 @@ private fun AudioOnlyOverlay(thumbnailUrl: String?, channel: String?, player: an
         onDispose { player.removeListener(l) }
     }
     val animate = playing && !com.youtubly.app.presentation.components.rememberReduceMotion()
-    Box(Modifier.fillMaxSize().background(BrandGradient), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Tokens.c.kScrim), contentAlignment = Alignment.Center) {
         if (thumbnailUrl != null) {
             com.youtubly.app.presentation.blur.BlurredAsyncImage(
                 model = thumbnailUrl,
@@ -1265,10 +1268,10 @@ private fun AudioOnlyOverlay(thumbnailUrl: String?, channel: String?, player: an
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+            Box(Modifier.fillMaxSize().background(Tokens.c.kScrimLo))
         }
         if (animate) LevelBars() else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(5) { Box(Modifier.width(8.dp).height(12.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.7f))) }
+            repeat(5) { Box(Modifier.width(8.dp).height(12.dp).clip(CircleShape).background(Tokens.c.kTextOnDark.copy(alpha = 0.7f))) }
         }
     }
 }
@@ -1287,7 +1290,7 @@ private fun LevelBars() {
                 ),
                 label = "bar$i"
             )
-            Box(Modifier.width(8.dp).height(h.dp).clip(CircleShape).background(Color.White))
+            Box(Modifier.width(8.dp).height(h.dp).clip(CircleShape).background(Tokens.c.kTextOnDark))
         }
     }
 }
@@ -1304,7 +1307,7 @@ private fun DescriptionCard(html: String) {
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .clickable { open = !open }
             .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
             .padding(12.dp)
@@ -1321,7 +1324,7 @@ private fun DescriptionCard(html: String) {
             Text(
                 if (open) "Show less" else "…more",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = Tokens.c.kAccentDark,
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
@@ -1357,10 +1360,10 @@ private fun ChaptersCarousel(s: PlayerUiState.Success, viewModel: PlayerViewMode
                     Modifier
                         .width(168.dp)
                         .clip(MaterialTheme.shapes.medium)
-                        .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+                        .background(if (active) MaterialTheme.colorScheme.primaryContainer else Tokens.c.kCardBg)
                         .bounceClick { viewModel.seekTo(ch.startSeconds) }
                 ) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(VideoFrame)) {
                         com.youtubly.app.presentation.blur.BlurredAsyncImage(
                             model = ch.thumbnailUrl ?: s.info.video.thumbnailUrl,
                             channel = com.youtubly.app.blur.channelKeyOf(s.info.video.uploaderUrl),
@@ -1370,10 +1373,10 @@ private fun ChaptersCarousel(s: PlayerUiState.Success, viewModel: PlayerViewMode
                         )
                         Text(
                             formatDuration(ch.startSeconds.toLong()),
-                            color = Color.White,
+                            color = Tokens.c.kTextOnDark,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                                .clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.7f))
+                                .clip(RoundedCornerShape(4.dp)).background(Tokens.c.kScrimLo)
                                 .padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }

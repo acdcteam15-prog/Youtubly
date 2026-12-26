@@ -67,6 +67,11 @@ import com.youtubly.app.presentation.components.ErrorView
 import com.youtubly.app.presentation.components.SkeletonFeed
 import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.shimmer
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
 
 /**
  * Manage subscriptions: search, sort by how much you actually watch each channel, pin
@@ -88,13 +93,13 @@ fun SubscriptionsScreen(
         viewModel.events.collect { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().pageBackground().statusBarsPadding()) {
+        HeaderRow(Modifier.padding(4.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Column(Modifier.weight(1f)) {
-                Text("Subscriptions", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text("Subscriptions", style = MaterialTheme.typography.titleLarge)
                 if (ui.total > 0) {
-                    Text("${ui.total} channels", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${ui.total} channels", style = MaterialTheme.typography.bodySmall, color = Tokens.c.kOnPrimarySoft)
                 }
             }
             if (ui.signedIn) IconButton(onClick = viewModel::load) { Icon(Icons.Rounded.Refresh, "Refresh") }
@@ -120,15 +125,15 @@ fun SubscriptionsScreen(
                     trailingIcon = {
                         if (query.isNotEmpty()) IconButton(onClick = { viewModel.setQuery("") }) { Icon(Icons.Rounded.Close, "Clear") }
                     },
-                    shape = MaterialTheme.shapes.extraLarge,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    shape = PillShape,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(ChannelSort.entries) { s ->
-                        FilterChip(selected = sort == s, onClick = { viewModel.setSort(s) }, label = { Text(s.label) }, shape = MaterialTheme.shapes.extraLarge)
+                        FilterChip(selected = sort == s, onClick = { viewModel.setSort(s) }, label = { Text(s.label) }, shape = PillShape)
                     }
                 }
                 if (ui.pinned.isEmpty() && ui.others.isEmpty()) {
@@ -172,7 +177,7 @@ private fun SectionLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = Tokens.c.kAccentDark,
         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
     )
 }
@@ -184,7 +189,7 @@ private fun ChannelRowItem(modifier: Modifier = Modifier, row: ChannelRow, onOpe
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .bounceClick(scaleDown = 0.98f, onLongClick = { menu = true }, onClick = onOpen)
             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -208,7 +213,7 @@ private fun ChannelRowItem(modifier: Modifier = Modifier, row: ChannelRow, onOpe
             Icon(
                 if (row.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
                 if (row.pinned) "Unpin" else "Pin",
-                tint = if (row.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (row.pinned) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Box {

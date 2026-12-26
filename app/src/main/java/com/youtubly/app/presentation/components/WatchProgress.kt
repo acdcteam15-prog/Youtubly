@@ -19,10 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.youtubly.app.presentation.theme.Tokens
 
 /** Fraction at which a video counts as finished (matches History / Downloads). */
 const val WATCHED_FRACTION = 0.95f
@@ -43,9 +43,9 @@ fun BoxScope.WatchProgressOverlay(progress: Float, barHeight: Dp = 3.dp, showWat
             .align(Alignment.BottomStart)
             .fillMaxWidth()
             .height(barHeight)
-            .background(Color.White.copy(alpha = 0.3f))
+            .background(Tokens.c.kTextOnDark.copy(alpha = 0.3f))
     ) {
-        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(barHeight).background(MaterialTheme.colorScheme.primary))
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(barHeight).background(Tokens.c.kAccent))
     }
     // Already-finished videos show the tag at once; one that crosses 95% now pops it in.
     val watched = showWatchedTag && progress >= WATCHED_FRACTION
@@ -62,13 +62,13 @@ fun BoxScope.WatchProgressOverlay(progress: Float, barHeight: Dp = 3.dp, showWat
             Modifier
                 .padding(6.dp)
                 .clip(MaterialTheme.shapes.small)
-                .background(Color.Black.copy(alpha = 0.72f))
+                .background(Tokens.c.kScrimLo)
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.CheckCircle, null, tint = Color.White, modifier = Modifier.size(12.dp))
+            Icon(Icons.Rounded.CheckCircle, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Watched", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            Text("Watched", color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }

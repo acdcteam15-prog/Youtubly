@@ -71,7 +71,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -92,6 +91,11 @@ import com.youtubly.app.presentation.components.thumbnailFor
 import com.youtubly.app.presentation.components.WatchProgressOverlay
 import com.youtubly.app.presentation.components.watchProgressOf
 import kotlinx.coroutines.launch
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.checkboxColors
 
 private const val HEADER_KEY = "__header__"
 
@@ -146,9 +150,9 @@ fun PlaylistDetailScreen(
         dragOffset = 0f
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderRow(Modifier.padding(4.dp)) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
                 Spacer(Modifier.weight(1f))
                 Box {
@@ -176,7 +180,7 @@ fun PlaylistDetailScreen(
                         if (playlist?.finishedAt == null) {
                             DropdownMenuItem(
                                 text = { Text("Remove videos as I finish them") },
-                                leadingIcon = { Checkbox(checked = playlist?.autoRemoveFinished == true, onCheckedChange = null) },
+                                leadingIcon = { Checkbox(checked = playlist?.autoRemoveFinished == true, onCheckedChange = null, colors = checkboxColors()) },
                                 onClick = { menu = false; viewModel.setAutoRemove(playlist?.autoRemoveFinished != true) }
                             )
                         }
@@ -268,7 +272,7 @@ fun PlaylistDetailScreen(
                                 Modifier.fillMaxWidth().clickable { showFinished = !showFinished }.padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.TaskAlt, null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Rounded.TaskAlt, null, tint = Tokens.c.kAccentDark)
                                 Spacer(Modifier.width(8.dp))
                                 Text("Finished (${finished.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 Icon(if (showFinished) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (showFinished) "Hide" else "Show")
@@ -320,7 +324,7 @@ private fun Header(name: String, videos: List<Video>, onPlayAll: () -> Unit, onS
     Column(Modifier.padding(bottom = 8.dp)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .cardFill(Tokens.c.kCardBg),
             contentAlignment = Alignment.Center
         ) {
             if (cover != null) BlurredAsyncImage(thumbnailFor(cover), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -366,7 +370,7 @@ private fun PlaylistRow(v: Video, onClick: () -> Unit, handle: Modifier) {
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .bounceClick(scaleDown = 0.98f, onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -377,10 +381,10 @@ private fun PlaylistRow(v: Video, onClick: () -> Unit, handle: Modifier) {
             if (v.duration > 0) {
                 Text(
                     formatDuration(v.duration),
-                    color = Color.White,
+                    color = Tokens.c.kTextOnDark,
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
-                        .clip(MaterialTheme.shapes.small).background(Color.Black.copy(alpha = 0.7f))
+                        .clip(MaterialTheme.shapes.small).background(Tokens.c.kScrimLo)
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }
@@ -411,13 +415,13 @@ private fun SwipeToRemove(enabled: Boolean, onRemove: () -> Unit, content: @Comp
         enableDismissFromEndToStart = enabled,
         backgroundContent = {
             val bg by animateColorAsState(
-                if (state.targetValue == SwipeToDismissBoxValue.EndToStart) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                if (state.targetValue == SwipeToDismissBoxValue.EndToStart) Tokens.c.error else Tokens.c.kSurfaceVariant,
                 label = "playlistSwipe"
             )
             Box(
                 Modifier.fillMaxSize().clip(MaterialTheme.shapes.large).background(bg).padding(end = 24.dp),
                 contentAlignment = Alignment.CenterEnd
-            ) { Icon(Icons.Rounded.Delete, "Remove", tint = Color.White) }
+            ) { Icon(Icons.Rounded.Delete, "Remove", tint = Tokens.c.onError) }
         }
     ) { content() }
 }
@@ -429,7 +433,7 @@ private fun FinishedRow(v: Video, onPlay: () -> Unit, onRestore: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .bounceClick(scaleDown = 0.98f, onClick = onPlay)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically

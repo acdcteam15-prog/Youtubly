@@ -68,7 +68,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -84,6 +83,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
+import com.youtubly.app.presentation.theme.Tokens
 
 /**
  * YouTube-style controls drawn in Compose over a controller-less PlayerView.
@@ -301,7 +301,7 @@ fun VideoControls(
     Box(
         modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = scrim))
+            .background(Tokens.c.kScrim.copy(alpha = scrim))
             .pointerInput(player) {
                 // Gesture map (checked for clashes):
                 //  • tap = show/hide controls   • hold = 2× (onLongPress, unaffected)
@@ -445,10 +445,10 @@ fun VideoControls(
             modifier = Modifier.align(Alignment.Center).padding(bottom = 110.dp)
         ) {
             Text(
-                lastFlash, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                lastFlash, color = Tokens.c.kTextOnDark, fontWeight = FontWeight.Bold, fontSize = 16.sp,
                 modifier = Modifier
                     .popOnChange(seekFlashCount, peak = 1.15f)
-                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                    .clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.55f))
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             )
         }
@@ -460,8 +460,8 @@ fun VideoControls(
             modifier = Modifier.align(Alignment.Center)
         ) {
             Text(
-                lastSpeed, color = Color.White, fontWeight = FontWeight.Black, fontSize = 26.sp,
-                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 22.dp, vertical = 10.dp)
+                lastSpeed, color = Tokens.c.kTextOnDark, fontWeight = FontWeight.Black, fontSize = 26.sp,
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Tokens.c.kScrimLo).padding(horizontal = 22.dp, vertical = 10.dp)
             )
         }
         // Entering a new chapter: its name slides in above the seek bar for a moment.
@@ -472,42 +472,42 @@ fun VideoControls(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 72.dp, bottom = if (fullscreen) 96.dp else 70.dp)
         ) {
             Text(
-                lastChapter, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
+                lastChapter, color = Tokens.c.kTextOnDark, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 6.dp)
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Tokens.c.kScrimLo).padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
         if (boosted) {
             Row(
                 Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
-                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
+                    .clip(CircleShape).background(Tokens.c.kScrimLo)
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("2×", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Icon(Icons.Rounded.FastForward, null, tint = Color.White, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+                Text("2×", color = Tokens.c.kTextOnDark, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Icon(Icons.Rounded.FastForward, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.padding(start = 4.dp).size(18.dp))
             }
         }
         levelHud?.let { (mode, v) ->
             Row(
                 Modifier.align(Alignment.Center)
-                    .clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.65f))
+                    .clip(RoundedCornerShape(14.dp)).background(Tokens.c.kScrimLo)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(if (mode == 1) Icons.Rounded.BrightnessMedium else Icons.Rounded.VolumeUp, null, tint = if (mode == 3) MaterialTheme.colorScheme.primary else Color.White)
+                Icon(if (mode == 1) Icons.Rounded.BrightnessMedium else Icons.Rounded.VolumeUp, null, tint = if (mode == 3) Tokens.c.kAccent else Tokens.c.kTextOnDark)
                 Spacer(Modifier.width(10.dp))
-                Box(Modifier.width(110.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxWidth(v.coerceIn(0f, 1f)).height(4.dp).background(if (mode == 3) MaterialTheme.colorScheme.primary else Color.White))
+                Box(Modifier.width(110.dp).height(4.dp).clip(CircleShape).background(Tokens.c.kTextOnDark.copy(alpha = 0.3f))) {
+                    Box(Modifier.fillMaxWidth(v.coerceIn(0f, 1f)).height(4.dp).background(if (mode == 3) Tokens.c.kAccent else Tokens.c.kTextOnDark))
                 }
                 Text(
                     if (mode == 3) "Boost +${(v.coerceIn(0f, 1f) * com.youtubly.app.playback.VolumeBoost.MAX_DB).roundToIntSafe()} dB" else "${(v * 100).toInt()}%",
-                    color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(start = 10.dp)
+                    color = Tokens.c.kTextOnDark, fontSize = 12.sp, modifier = Modifier.padding(start = 10.dp)
                 )
             }
         }
         if (buffering && !visible) {
-            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(40.dp))
+            CircularProgressIndicator(color = Tokens.c.kTextOnDark, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(40.dp))
         }
 
         AnimatedVisibility(visible && !locked, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
@@ -529,11 +529,11 @@ fun VideoControls(
                 ) {
                     CtlButton(Icons.Rounded.Replay10, "Back 10 seconds", size = 44) { seekBy(-10_000) }
                     Box(
-                        Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
+                        Modifier.size(64.dp).clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.35f)),
                         contentAlignment = Alignment.Center
                     ) {
                         // Loading is a ring around the button, not instead of it, so pausing works while it loads.
-                        if (buffering) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(62.dp))
+                        if (buffering) CircularProgressIndicator(color = Tokens.c.kTextOnDark, strokeWidth = 3.dp, modifier = Modifier.size(62.dp))
                         IconButton(onClick = ::togglePlay, modifier = Modifier.size(64.dp)) {
                             // Icon morph: the old glyph shrinks/spins out while the new one springs in.
                             val glyph = when { ended -> Icons.Rounded.Replay; isPlaying || (buffering && wantsPlay) -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow }
@@ -546,7 +546,7 @@ fun VideoControls(
                                 },
                                 label = "playPause"
                             ) { g ->
-                                Icon(g, "Play/pause", tint = Color.White, modifier = Modifier.size(40.dp))
+                                Icon(g, "Play/pause", tint = Tokens.c.kTextOnDark, modifier = Modifier.size(40.dp))
                             }
                         }
                     }
@@ -557,7 +557,7 @@ fun VideoControls(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                        .background(Brush.verticalGradient(listOf(Tokens.c.kScrimClear, Tokens.c.kScrimLo)))
                 ) {
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         val shown = scrubFraction?.let { (it * duration).toLong() } ?: position
@@ -565,8 +565,8 @@ fun VideoControls(
                             behind = player.currentLiveOffset.let { it != androidx.media3.common.C.TIME_UNSET && it > 30_000 },
                             onGoLive = { player.seekToDefaultPosition(); player.play(); interactions++ }
                         ) else {
-                            Text(formatDuration(shown / 1000), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text("  /  ${formatDuration(duration / 1000)}", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                            Text(formatDuration(shown / 1000), color = Tokens.c.kTextOnDark, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("  /  ${formatDuration(duration / 1000)}", color = Tokens.c.kTextOnDark.copy(alpha = 0.7f), fontSize = 12.sp)
                         }
                         Spacer(Modifier.weight(1f))
                         CtlButton(if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, "Fullscreen", size = 26, onClick = onToggleFullscreen)
@@ -588,12 +588,12 @@ fun VideoControls(
                             }
                             Text(
                                 formatDuration((f * duration).toLong() / 1000),
-                                color = Color.Black,
+                                color = Tokens.c.kTextOnAccent,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.offset(x = x).width(bubbleW)
-                                    .clip(RoundedCornerShape(8.dp)).background(Color.White)
+                                    .clip(RoundedCornerShape(8.dp)).background(Tokens.c.kAccent)
                                     .padding(vertical = 4.dp)
                             )
                         }
@@ -614,8 +614,8 @@ fun VideoControls(
         }
         // Always-visible hairline progress when controls are hidden (like YouTube).
         if (!visible && duration > 0) {
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.25f))) {
-                Box(Modifier.fillMaxWidth((position.toFloat() / duration).coerceIn(0f, 1f)).height(2.dp).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp).background(Tokens.c.kTextOnDark.copy(alpha = 0.25f))) {
+                Box(Modifier.fillMaxWidth((position.toFloat() / duration).coerceIn(0f, 1f)).height(2.dp).background(Tokens.c.kAccent))
             }
         }
 
@@ -629,20 +629,20 @@ fun VideoControls(
 @Composable
 private fun CtlButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, size: Int = 24, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size((size + 20).dp)) {
-        Icon(icon, desc, tint = Color.White, modifier = Modifier.size(size.dp))
+        Icon(icon, desc, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(size.dp))
     }
 }
 
-/** Live streams have no meaningful "0:00 / 0:00": a red dot at the live edge, a grey one (tap to catch up) behind it. */
+/** Live streams have no meaningful "0:00 / 0:00": a red dot at the live edge, a pale one (tap to catch up) behind it. */
 @Composable
 private fun LiveBadge(behind: Boolean, onGoLive: () -> Unit) {
     Row(
         Modifier.clip(CircleShape).clickable(enabled = behind, onClick = onGoLive).padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (behind) Color(0xFFBDBDBD) else Color(0xFFE53935)))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (behind) Tokens.c.kTextOnDark.copy(alpha = 0.6f) else Tokens.c.error))
         Spacer(Modifier.width(6.dp))
-        Text(if (behind) "Go to live" else "LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(if (behind) "Go to live" else "LIVE", color = Tokens.c.kTextOnDark, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -664,20 +664,20 @@ private fun AutoplaySwitch(on: Boolean, onClick: () -> Unit) {
                 .fillMaxWidth()
                 .height(14.dp)
                 .clip(CircleShape)
-                .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.35f))
+                .background(if (on) Tokens.c.kAccent.copy(alpha = 0.6f) else Tokens.c.kTextOnDark.copy(alpha = 0.35f))
         )
         Box(
             Modifier
                 .offset(x = (knobX * 18).dp)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(if (on) Color.White else Color(0xFFBDBDBD)),
+                .background(if (on) Tokens.c.kAccent else Tokens.c.kTextOnDark),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 if (on) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                 null,
-                tint = Color.Black,
+                tint = if (on) Tokens.c.kTextOnAccent else Tokens.c.kScrim,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -698,7 +698,11 @@ private fun SeekBar(
 ) {
     var width by remember { mutableFloatStateOf(1f) }
     var last by remember { mutableFloatStateOf(0f) }
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = Tokens.c.kAccent
+    val rail = Tokens.c.kTextOnDark
+    val mark = Tokens.c.kScrimLo
+    // The loop is drawn in the success colour, so it stands out from the accent-coloured progress.
+    val loop = Tokens.c.kSuccess
     // The bar and its handle grow while a finger is on them.
     val grow by animateFloatAsState(if (scrubbing) 1f else 0f, label = "seekGrow")
     Canvas(
@@ -724,27 +728,25 @@ private fun SeekBar(
         val cy = size.height / 2f
         val h = (3f + 2f * grow).dp.toPx()
         val r = CornerRadius(h / 2, h / 2)
-        drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, cy - h / 2), Size(size.width, h), r)
-        drawRoundRect(Color.White.copy(alpha = 0.45f), Offset(0f, cy - h / 2), Size(size.width * buffered.coerceIn(0f, 1f), h), r)
+        drawRoundRect(rail.copy(alpha = 0.25f), Offset(0f, cy - h / 2), Size(size.width, h), r)
+        drawRoundRect(rail.copy(alpha = 0.45f), Offset(0f, cy - h / 2), Size(size.width * buffered.coerceIn(0f, 1f), h), r)
         drawRoundRect(accent, Offset(0f, cy - h / 2), Size(size.width * fraction.coerceIn(0f, 1f), h), r)
-        marks.forEach { m -> drawRect(Color.Black.copy(alpha = 0.6f), Offset(size.width * m - 1.dp.toPx(), cy - h / 2), Size(2.dp.toPx(), h)) }
+        marks.forEach { m -> drawRect(mark, Offset(size.width * m - 1.dp.toPx(), cy - h / 2), Size(2.dp.toPx(), h)) }
         // A–B loop: shaded span between the points, plus a tall tick at each one.
         if (loopA != null && loopB != null && loopB > loopA) {
             val a = loopA.coerceIn(0f, 1f); val b = loopB.coerceIn(0f, 1f)
             drawRect(
-                LoopColor.copy(alpha = if (loopActive) 0.55f else 0.25f),
+                loop.copy(alpha = if (loopActive) 0.55f else 0.25f),
                 Offset(size.width * a, cy - h), Size(size.width * (b - a), h * 2)
             )
         }
         val tickH = 12.dp.toPx(); val tickW = 2.dp.toPx()
         listOfNotNull(loopA, loopB).forEach { m ->
-            drawRect(LoopColor, Offset(size.width * m.coerceIn(0f, 1f) - tickW / 2, cy - tickH / 2), Size(tickW, tickH))
+            drawRect(loop, Offset(size.width * m.coerceIn(0f, 1f) - tickW / 2, cy - tickH / 2), Size(tickW, tickH))
         }
         drawCircle(accent, (6f + 3f * grow).dp.toPx(), Offset(size.width * fraction.coerceIn(0f, 1f), cy))
     }
 }
-
-private val LoopColor = Color(0xFF4FC3F7)
 
 /**
  * YouTube-style double-tap feedback: a half-circle hugging the tapped edge with the running
@@ -757,6 +759,7 @@ private fun SeekRipple(side: Int, totalSeconds: Int, tapKey: Int, tapPoint: Offs
         pulse.snapTo(0f)
         pulse.animateTo(1f, androidx.compose.animation.core.tween(450))
     }
+    val ripple = Tokens.c.kTextOnDark
     BoxWithConstraints(modifier.fillMaxSize()) {
         val full = constraints.maxWidth.toFloat()
         val w = maxWidth * 0.4f
@@ -770,7 +773,7 @@ private fun SeekRipple(side: Int, totalSeconds: Int, tapKey: Int, tapPoint: Offs
                 .width(w)
                 .fillMaxHeight()
                 .clip(shape)
-                .background(Color.White.copy(alpha = 0.14f)),
+                .background(Tokens.c.kTextOnDark.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
             // Tap ripple, positioned relative to this half.
@@ -778,7 +781,7 @@ private fun SeekRipple(side: Int, totalSeconds: Int, tapKey: Int, tapPoint: Offs
                 val localX = if (side < 0) tapPoint.x else tapPoint.x - (full - halfPx)
                 val p = pulse.value
                 if (p < 1f) drawCircle(
-                    Color.White.copy(alpha = 0.22f * (1f - p)),
+                    ripple.copy(alpha = 0.22f * (1f - p)),
                     radius = size.maxDimension * 0.6f * p,
                     center = Offset(localX, tapPoint.y)
                 )
@@ -786,11 +789,11 @@ private fun SeekRipple(side: Int, totalSeconds: Int, tapKey: Int, tapPoint: Offs
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     if (side < 0) Icons.Rounded.FastRewind else Icons.Rounded.FastForward,
-                    null, tint = Color.White, modifier = Modifier.size(30.dp)
+                    null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(30.dp)
                 )
                 Text(
                     "${if (side < 0) "−" else "+"}$totalSeconds s",
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp
+                    color = Tokens.c.kTextOnDark, fontWeight = FontWeight.Bold, fontSize = 14.sp
                 )
             }
         }
@@ -838,17 +841,17 @@ fun FullScreenTouchLock(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.75f))
+                    .background(Tokens.c.kScrimLo)
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.LockOpen, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.LockOpen, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Double-tap to unlock", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Double-tap to unlock", color = Tokens.c.kTextOnDark, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
         }
         if (!hint) Icon(
-            Icons.Rounded.Lock, "Screen locked", tint = Color.White.copy(alpha = 0.5f),
+            Icons.Rounded.Lock, "Screen locked", tint = Tokens.c.kTextOnDark.copy(alpha = 0.5f),
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).size(18.dp)
         )
     }

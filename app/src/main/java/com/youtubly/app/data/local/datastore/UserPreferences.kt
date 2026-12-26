@@ -111,14 +111,9 @@ class UserPreferences @Inject constructor(
 
     // ---------------- Phase 3: appearance ----------------
     private val keyThemeMode = stringPreferencesKey("theme_mode")
-    private val keyAccent = intPreferencesKey("accent_color")
 
-    /** "SYSTEM", "LIGHT", "DARK" or "BLACK" (see presentation.theme.ThemeMode). */
+    /** The light / dark choice of versions before 2.1 ("SYSTEM", "LIGHT", "DARK" or "BLACK"). Read once, see look.Themes.takeOver. */
     val themeMode: Flow<String> = context.userPrefsDataStore.data.map { it[keyThemeMode] ?: "SYSTEM" }
-    /** Index into presentation.theme.Accents. */
-    val accent: Flow<Int> = context.userPrefsDataStore.data.map { it[keyAccent] ?: 0 }
-    suspend fun setThemeMode(v: String) { context.userPrefsDataStore.edit { it[keyThemeMode] = v } }
-    suspend fun setAccent(v: Int) { context.userPrefsDataStore.edit { it[keyAccent] = v } }
 
     private val keyPinnedChannels = stringSetPreferencesKey("pinned_channel_ids")
     /** Channel ids pinned to the top of the Subscriptions screen (local only). */
@@ -150,20 +145,11 @@ class UserPreferences @Inject constructor(
     suspend fun setBedtimeEndMin(v: Int) { context.userPrefsDataStore.edit { it[keyBedtimeEnd] = v.coerceIn(0, 1439) } }
     suspend fun setBedtimeVolumePct(v: Int) { context.userPrefsDataStore.edit { it[keyBedtimeVolume] = v.coerceIn(20, 100) } }
 
-    private val keyTintedSurfaces = booleanPreferencesKey("tinted_surfaces")
-    /** Tint backgrounds and cards toward the accent / palette colour. */
-    val tintedSurfaces: Flow<Boolean> = context.userPrefsDataStore.data.map { it[keyTintedSurfaces] ?: false }
-    suspend fun setTintedSurfaces(v: Boolean) { context.userPrefsDataStore.edit { it[keyTintedSurfaces] = v } }
-
     // ---------------- Phase 5: polish ----------------
-    private val keyDynamicColor = booleanPreferencesKey("dynamic_color")
     private val keySeekStep = intPreferencesKey("seek_step_seconds")
 
-    /** Material You: take the colour scheme from the wallpaper (Android 12+ only). */
-    val dynamicColor: Flow<Boolean> = context.userPrefsDataStore.data.map { it[keyDynamicColor] ?: false }
     /** Double-tap seek step in seconds: 5, 10, 15 or 30. */
     val seekStepSeconds: Flow<Int> = context.userPrefsDataStore.data.map { it[keySeekStep] ?: 10 }
-    suspend fun setDynamicColor(v: Boolean) { context.userPrefsDataStore.edit { it[keyDynamicColor] = v } }
     suspend fun setSeekStepSeconds(v: Int) { context.userPrefsDataStore.edit { it[keySeekStep] = v } }
 
     // ---------------- Swipe actions on video cards ----------------

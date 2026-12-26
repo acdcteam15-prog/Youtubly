@@ -43,6 +43,8 @@ import com.youtubly.app.domain.model.Video
 import com.youtubly.app.presentation.components.WatchProgressOverlay
 import com.youtubly.app.presentation.components.thumbnailFor
 import com.youtubly.app.presentation.components.watchProgressOf
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.cardFill
 
 /** One row in "In your library", already bound to what tapping it should do. */
 data class LibraryHitRow(
@@ -101,16 +103,16 @@ fun LibraryHitItem(row: LibraryHitRow, dense: Boolean = false) {
             }
         } else {
             Box(
-                Modifier.size(if (dense) 36.dp else 44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                Modifier.size(if (dense) 36.dp else 44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
-            ) { Icon(row.icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
+            ) { Icon(row.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp)) }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(row.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.thumbnailUrl != null) {
-                    Icon(row.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
+                    Icon(row.icon, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(row.subtitle, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -130,13 +132,13 @@ fun LibraryResultsCard(rows: List<LibraryHitRow>, modifier: Modifier = Modifier)
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .padding(vertical = 8.dp)
     ) {
         Text(
             "In your library · ${rows.size}",
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = Tokens.c.kAccentDark,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
         shown.forEach { LibraryHitItem(it) }

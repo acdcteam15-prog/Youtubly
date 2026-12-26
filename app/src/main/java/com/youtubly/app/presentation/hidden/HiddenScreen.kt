@@ -48,6 +48,11 @@ import coil3.compose.AsyncImage
 import com.youtubly.app.playback.HiddenItem
 import com.youtubly.app.presentation.components.EmptyState
 import com.youtubly.app.presentation.components.shimmer
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.headerButtonColors
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -57,18 +62,17 @@ fun HiddenScreen(onBack: () -> Unit, viewModel: HiddenViewModel = hiltViewModel(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val list = if (tab == 0) videos else channels
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().pageBackground().statusBarsPadding()) {
+        HeaderRow(Modifier.padding(4.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text(
                 "Hidden videos & channels",
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             TextButton(
                 onClick = { if (tab == 0) viewModel.restoreAllVideos() else viewModel.restoreAllChannels() },
-                enabled = list.isNotEmpty()
+                enabled = list.isNotEmpty(), colors = headerButtonColors()
             ) { Text("Restore all") }
         }
         TabRow(selectedTabIndex = tab) {
@@ -98,7 +102,7 @@ private fun HiddenRow(item: HiddenItem, isChannel: Boolean, onUndo: () -> Unit) 
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

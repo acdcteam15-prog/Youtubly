@@ -71,12 +71,16 @@ import coil3.compose.AsyncImage
 import com.youtubly.app.domain.model.DownloadItem
 import com.youtubly.app.domain.model.DownloadStatus
 import com.youtubly.app.presentation.components.EmptyState
-import com.youtubly.app.presentation.components.GradientTitle
 import com.youtubly.app.presentation.components.SkeletonFeed
 import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.shimmer
 import com.youtubly.app.presentation.components.staggeredEntrance
-import com.youtubly.app.presentation.theme.BrandGradientH
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderTitle
+import com.youtubly.app.presentation.theme.AccentFill
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.switchColors
 
 /** The search box appears once the Saved list is longer than this. */
 private const val SEARCH_FROM = 6
@@ -109,7 +113,7 @@ fun DownloadsScreen(
     Column(if (embedded) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(start = 20.dp, end = 8.dp, top = if (embedded) 4.dp else 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (!embedded) GradientTitle("Saved", style = MaterialTheme.typography.headlineMedium)
+                if (!embedded) HeaderTitle("Saved", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
                 Text("Swipe left to delete · long-press for more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             androidx.compose.material3.FilledTonalIconButton(onClick = onOpenAudio) {
@@ -135,7 +139,7 @@ fun DownloadsScreen(
                 com.youtubly.app.domain.download.SavedSort.entries.forEach { o ->
                     androidx.compose.material3.FilterChip(
                         selected = sort == o, onClick = { viewModel.setSort(o) },
-                        label = { Text(o.label) }, shape = MaterialTheme.shapes.extraLarge
+                        label = { Text(o.label) }, shape = PillShape
                     )
                 }
             }
@@ -153,7 +157,7 @@ fun DownloadsScreen(
                 trailingIcon = {
                     if (find.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { find = "" }) { Icon(Icons.Rounded.Close, "Clear search") }
                 },
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = PillShape,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)
             )
         }
@@ -214,13 +218,13 @@ private fun SwipeRow(item: DownloadItem, stats: TransferStats? = null, queuedHin
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             val bg by animateColorAsState(
-                if (state.targetValue == SwipeToDismissBoxValue.EndToStart) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                if (state.targetValue == SwipeToDismissBoxValue.EndToStart) Tokens.c.error else Tokens.c.kSurfaceVariant,
                 label = "swipeBg"
             )
             Box(
                 Modifier.fillMaxSize().clip(MaterialTheme.shapes.large).background(bg).padding(end = 24.dp),
                 contentAlignment = Alignment.CenterEnd
-            ) { Icon(Icons.Rounded.Delete, "Delete", tint = Color.White) }
+            ) { Icon(Icons.Rounded.Delete, "Delete", tint = Tokens.c.onError) }
         }
     ) {
         DownloadCard(item, stats, onPause, onResume, onOpen, onEdit = onEdit, onDelete = { confirmDelete = true }, queuedHint = queuedHint)
@@ -246,7 +250,7 @@ private fun DownloadCard(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .bounceClick(
                 scaleDown = 0.98f,
                 onLongClick = { menuOpen = true },
@@ -265,13 +269,13 @@ private fun DownloadCard(
             BlurredAsyncImage(item.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             if (item.isAudioOnly) {
                 Box(
-                    Modifier.align(Alignment.BottomStart).padding(4.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).padding(4.dp)
-                ) { Icon(Icons.Rounded.Headphones, null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+                    Modifier.align(Alignment.BottomStart).padding(4.dp).clip(CircleShape).background(Tokens.c.kScrimLo).padding(4.dp)
+                ) { Icon(Icons.Rounded.Headphones, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(12.dp)) }
             }
             // Where you stopped (thin bar on the thumbnail, like YouTube's red line).
             if (item.status == DownloadStatus.COMPLETED && item.resumeFraction > 0.01f) {
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxWidth(item.resumeFraction).height(3.dp).background(MaterialTheme.colorScheme.primary))
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Tokens.c.kTextOnDark.copy(alpha = 0.3f))) {
+                    Box(Modifier.fillMaxWidth(item.resumeFraction).height(3.dp).background(Tokens.c.kAccent))
                 }
             }
         }
@@ -300,8 +304,8 @@ private fun DownloadCard(
             AnimatedContent(targetState = item.status, label = "status", transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith fadeOut() }) { status ->
                 when (status) {
                     DownloadStatus.QUEUED, DownloadStatus.RUNNING, DownloadStatus.PAUSED -> Column {
-                        Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                            Box(Modifier.fillMaxWidth(progress).height(5.dp).clip(CircleShape).background(BrandGradientH))
+                        Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Tokens.c.kProgressTrack)) {
+                            Box(Modifier.fillMaxWidth(progress).height(5.dp).clip(CircleShape).background(AccentFill))
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -318,7 +322,7 @@ private fun DownloadCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    DownloadStatus.COMPLETED -> StatusLabel(Icons.Rounded.CheckCircle, "Ready offline", MaterialTheme.colorScheme.tertiary)
+                    DownloadStatus.COMPLETED -> StatusLabel(Icons.Rounded.CheckCircle, "Ready offline", Tokens.c.kSuccess)
                     DownloadStatus.FAILED -> StatusLabel(Icons.Rounded.ErrorOutline, "Failed · tap to retry", MaterialTheme.colorScheme.error)
                 }
             }
@@ -341,7 +345,7 @@ private fun DownloadCard(
                         progress = { progress },
                         modifier = Modifier.size(40.dp),
                         strokeWidth = 3.dp,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        trackColor = Tokens.c.kProgressTrack
                     )
                     androidx.compose.material3.IconButton(onClick = onPause) { Icon(Icons.Rounded.Pause, "Pause", modifier = Modifier.size(20.dp)) }
                 }
@@ -394,7 +398,7 @@ private fun StorageCard(
             .padding(bottom = 12.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .padding(14.dp)
     ) {
         val used = storage?.usedBytes ?: 0L
@@ -406,9 +410,9 @@ private fun StorageCard(
         )
         Spacer(Modifier.height(8.dp))
         val fraction = if (used + free > 0) used.toFloat() / (used + free) else 0f
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Tokens.c.kProgressTrack)) {
             // At least a sliver, so a few MB on a big phone is still visible.
-            Box(Modifier.fillMaxWidth(if (used > 0) fraction.coerceIn(0.01f, 1f) else 0f).height(6.dp).clip(CircleShape).background(BrandGradientH))
+            Box(Modifier.fillMaxWidth(if (used > 0) fraction.coerceIn(0.01f, 1f) else 0f).height(6.dp).clip(CircleShape).background(AccentFill))
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -416,7 +420,7 @@ private fun StorageCard(
                 Text("Auto-delete watched", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text("Once 95% watched", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.material3.Switch(checked = autoDelete, onCheckedChange = onAutoDelete)
+            androidx.compose.material3.Switch(checked = autoDelete, onCheckedChange = onAutoDelete, colors = switchColors())
         }
         Row {
             androidx.compose.material3.TextButton(onClick = onDeleteWatched, enabled = watchedCount > 0) {

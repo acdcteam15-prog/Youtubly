@@ -34,13 +34,16 @@ import dagger.hilt.android.AndroidEntryPoint
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * The app's only activity. It is called AppActivity because "MainActivity" is now one of the launcher entries in the
+ * manifest (the original icon): entries are switched on and off when the icon follows the theme, this class never is.
+ */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class AppActivity : ComponentActivity() {
 
     @Inject lateinit var deArrow: DeArrowRepository
     @Inject lateinit var videoRepository: VideoRepository
@@ -64,24 +67,12 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var musicRemover: com.youtubly.app.music.MusicRemover
     @Inject lateinit var queueResume: com.youtubly.app.playback.QueueResume
 
-    // Read once before the first frame so the app doesn't flash the default theme at launch.
-    // One blocking read (all four values come from the same preferences file) instead of four.
-    private val initialTheme: InitialTheme by lazy {
-        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-            kotlinx.coroutines.coroutineScope {
-                val mode = async { userPreferences.themeMode.first() }
-                val accent = async { userPreferences.accent.first() }
-                val dyn = async { userPreferences.dynamicColor.first() }
-                val tint = async { userPreferences.tintedSurfaces.first() }
-                InitialTheme(mode.await(), accent.await(), dyn.await(), tint.await())
-            }
-        }
+    /** Only on the first start with the new themes: takes over the light / dark choice made before. */
+    private fun takeOverOldTheme() {
+        if (!com.youtubly.app.look.Themes.isNew(this)) return
+        val mode = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { runCatching { userPreferences.themeMode.first() }.getOrDefault("SYSTEM") }
+        com.youtubly.app.look.Themes.takeOver(this, mode)
     }
-    private class InitialTheme(val mode: String, val accent: Int, val dynamic: Boolean, val tinted: Boolean)
-    private val initialThemeMode get() = initialTheme.mode
-    private val initialAccent get() = initialTheme.accent
-    private val initialDynamic get() = initialTheme.dynamic
-    private val initialTinted get() = initialTheme.tinted
 
     /** A YouTube link from a VIEW/SEND intent, waiting for the NavHost to open it. */
     private val pendingLink = kotlinx.coroutines.flow.MutableStateFlow<com.youtubly.app.core.DeepLink?>(null)
@@ -101,6 +92,8 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        takeOverOldTheme()
+        com.youtubly.app.look.LookAlarm.schedule(this)
         com.youtubly.app.presentation.components.OrientationState.init(this)      // phones rest in portrait, whatever was saved
         queueResume.start()
         // Hold the splash until we know whether the first-launch model setup must show (no empty frame).
@@ -151,24 +144,12 @@ class MainActivity : ComponentActivity() {
                 com.youtubly.app.blur.LocalBlurEngine provides blurEngine,
                 com.youtubly.app.music.LocalMusicRemover provides musicRemover
             ) {
-                val themeMode by userPreferences.themeMode.collectAsState(initial = initialThemeMode)
-                val accent by userPreferences.accent.collectAsState(initial = initialAccent)
-                val useWallpaper by userPreferences.dynamicColor.collectAsState(initial = initialDynamic)
-                val tinted by userPreferences.tintedSurfaces.collectAsState(initial = initialTinted)
-                // Bedtime: force a dark theme (Black stays Black) and lay a warm tint over the app.
+                // Bedtime: force the dark colours and lay a warm tint over the app.
                 val bedtimeActive by bedtime.active.collectAsState()
-                val chosenMode = com.youtubly.app.presentation.theme.ThemeMode.from(themeMode)
-                val effectiveMode = if (bedtimeActive && chosenMode != com.youtubly.app.presentation.theme.ThemeMode.BLACK)
-                    com.youtubly.app.presentation.theme.ThemeMode.DARK else chosenMode
                 val warmth by androidx.compose.animation.core.animateFloatAsState(
                     if (bedtimeActive) 1f else 0f, androidx.compose.animation.core.tween(1200), label = "bedtimeWarmth"
                 )
-                YoutublyTheme(
-                    mode = effectiveMode,
-                    accent = accent,
-                    dynamicColor = useWallpaper,
-                    tintedSurfaces = tinted
-                ) {
+                YoutublyTheme(forceDark = bedtimeActive) {
                     androidx.compose.foundation.layout.Box(
                         androidx.compose.ui.Modifier
                             .fillMaxSize()
@@ -181,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                     // pixel just paints that colour, which covered the video with pale peach (looked
                                     // white) for as long as Bedtime was on. A normal-blend overlay composites over
                                     // whatever is behind the hole (the video) instead, so the picture stays visible.
-                                    drawRect(androidx.compose.ui.graphics.Color(0xFFFF9A3D).copy(alpha = 0.20f * warmth))
+                                    drawRect(androidx.compose.ui.graphics.Color(com.youtubly.app.look.ThemeCatalog.bedtime).copy(alpha = 0.20f * warmth))
                                 }
                             }
                     ) {
@@ -243,7 +224,7 @@ class MainActivity : ComponentActivity() {
                     android.util.Log.e("Youtubly", "Shared video import failed", t)
                     com.youtubly.app.core.ErrorLog.record("Share to editor", t)
                     val why = (t as? com.youtubly.app.editor.ExportFailed)?.message ?: t.message ?: t.javaClass.simpleName
-                    android.widget.Toast.makeText(this@MainActivity, "Couldn't open that video: $why", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(this@AppActivity, "Couldn't open that video: $why", android.widget.Toast.LENGTH_LONG).show()
                     pendingLink.value = com.youtubly.app.core.DeepLink.OpenEditor
                 }
             }
@@ -260,6 +241,7 @@ class MainActivity : ComponentActivity() {
                     com.youtubly.app.presentation.library.LibraryHubState.page = com.youtubly.app.presentation.library.LibraryHubState.PLAYLISTS
                     pendingLink.value = com.youtubly.app.core.DeepLink.Open(com.youtubly.app.presentation.navigation.Screen.Downloads.route)
                 }
+                "appearance" -> pendingLink.value = com.youtubly.app.core.DeepLink.Open(com.youtubly.app.presentation.navigation.Screen.Appearance.route)
                 "updates" -> pendingLink.value = com.youtubly.app.core.DeepLink.Open(com.youtubly.app.presentation.navigation.Screen.Updates.route)
                 "downloads" -> {
                     com.youtubly.app.presentation.library.LibraryHubState.page = com.youtubly.app.presentation.library.LibraryHubState.DOWNLOADS
@@ -351,8 +333,17 @@ class MainActivity : ComponentActivity() {
         pipHandler.postDelayed(pipCloseCheck, PIP_CLOSE_GRACE_MS)
     }
 
+    /** Another app was opened for an answer (a file picker): the launcher icon must not change until it is back. */
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (requestCode >= 0) com.youtubly.app.look.AppIcon.waiting = true
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
     override fun onStart() {
         super.onStart()
+        com.youtubly.app.look.AppIcon.onStart()
         // Back on screen within the grace period → the PiP window was expanded, not closed.
         pipHandler.removeCallbacks(pipCloseCheck)
         // Back on screen: bring the video track back if it was dropped for the background.
@@ -389,6 +380,8 @@ class MainActivity : ComponentActivity() {
             com.youtubly.app.widget.YoutublyWidget.refresh(applicationContext)
             com.youtubly.app.widget.PlaylistsWidget.refresh(applicationContext)
         }
+        com.youtubly.app.look.SplashLook.apply(this)
+        com.youtubly.app.look.AppIcon.onStop(applicationContext)
         super.onStop()
     }
 

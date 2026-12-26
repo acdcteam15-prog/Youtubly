@@ -36,6 +36,13 @@ import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.popOnChange
 import com.youtubly.app.presentation.components.staggeredEntrance
 import kotlin.math.roundToInt
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.heroFill
+import com.youtubly.app.presentation.theme.headerBarColors
+import com.youtubly.app.presentation.theme.switchColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,9 +60,10 @@ fun BlurSettingsScreen(onBack: () -> Unit, onOpenWhitelist: () -> Unit, vm: Blur
     var confirmReset by remember { mutableStateOf(false) }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().pageBackground(), containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = headerBarColors(),
                 title = { Text("Content blur") },
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 actions = { IconButton({ confirmReset = true }) { Icon(Icons.Rounded.RestartAlt, "Reset") } },
@@ -179,12 +187,10 @@ private fun Modifier.nestedScrollBehavior(b: TopAppBarScrollBehavior) = this.nes
 
 @Composable
 private fun MasterCard(enabled: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) {
-    val bg by animateColorAsState(
-        if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, tween(400), label = "masterBg")
     val fg by animateColorAsState(
-        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface, tween(400), label = "masterFg")
+        if (enabled) Tokens.c.kOnPrimary else Tokens.c.kTextPrimary, tween(400), label = "masterFg")
     Row(
-        modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(bg)
+        modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).then(if (enabled) Modifier.heroFill() else Modifier.cardFill(Tokens.c.kCardBg))
             .bounceClick(scaleDown = 0.98f) { onChange(!enabled) }.padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -199,7 +205,7 @@ private fun MasterCard(enabled: Boolean, onChange: (Boolean) -> Unit, modifier: 
                 Text(if (it) "Active everywhere in the app" else "Off", style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.8f))
             }
         }
-        Switch(enabled, onChange)
+        Switch(enabled, onChange, colors = switchColors())
     }
 }
 
@@ -207,15 +213,15 @@ private fun MasterCard(enabled: Boolean, onChange: (Boolean) -> Unit, modifier: 
 internal fun SectionCard(title: String, icon: ImageVector, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))
+            .cardFill(Tokens.c.kCardBg)
             .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Tokens.c.kAccentDark)
         }
         content()
     }
@@ -240,7 +246,7 @@ internal fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-        Switch(checked, { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onChange(it) })
+        Switch(checked, { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onChange(it) }, colors = switchColors())
     }
 }
 
@@ -248,7 +254,7 @@ internal fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (
 internal fun NavLine(icon: ImageVector, title: String, sub: String, onClick: () -> Unit, badge: Int) {
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).bounceClick(scaleDown = 0.98f, onClick = onClick).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.secondary)
+        Icon(icon, null, tint = Tokens.c.kAccentDark)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -267,7 +273,7 @@ internal fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPoi
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text(format(local), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(format(local), style = MaterialTheme.typography.labelLarge, color = Tokens.c.kAccentDark)
         }
         Slider(local, { local = it }, valueRange = range, onValueChangeFinished = { onCommit(local) })
     }
@@ -279,7 +285,7 @@ private fun PreviewPane(preview: PreviewState) {
     var holding by remember { mutableStateOf(false) }
     AnimatedVisibility(shown != null, enter = expandVertically(spring(stiffness = Spring.StiffnessLow)) + fadeIn()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(MaterialTheme.shapes.large).background(Color.Black)
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(MaterialTheme.shapes.large).background(VideoFrame)
                 .pointerInput(Unit) { detectTapGestures(onPress = { holding = true; tryAwaitRelease(); holding = false }) }) {
                 Crossfade(if (holding) preview.original else shown, animationSpec = tween(220), label = "previewSwap") { b ->
                     b?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
@@ -288,8 +294,8 @@ private fun PreviewPane(preview: PreviewState) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
                 androidx.compose.animation.AnimatedVisibility(holding, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
-                    Text("Original", color = Color.White, style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.clip(MaterialTheme.shapes.small).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp))
+                    Text("Original", color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.clip(MaterialTheme.shapes.small).background(Tokens.c.kScrimLo).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
             preview.result?.let { r ->
@@ -307,7 +313,7 @@ private fun PreviewPane(preview: PreviewState) {
 private fun StatPill(text: String, key: Int) {
     AnimatedContent(text, transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) }, label = "stat") {
         Text(it, style = MaterialTheme.typography.labelMedium, modifier = Modifier.popOnChange(key)
-            .clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp))
+            .clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 10.dp, vertical = 4.dp))
     }
 }
 
@@ -319,13 +325,13 @@ private fun AdvancedCard(s: com.youtubly.app.blur.BlurSettings, model: com.youtu
     val arrow by animateFloatAsState(if (open) 180f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "advArrow")
     Column(
         modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)).padding(16.dp),
+            .cardFill(Tokens.c.kCardBg).padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).bounceClick(scaleDown = 0.98f) { open = !open },
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Memory, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Memory, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Detection & custom model", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            Text("Detection & custom model", style = MaterialTheme.typography.titleMedium, color = Tokens.c.kAccentDark, modifier = Modifier.weight(1f))
             Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(arrow))
         }
         AnimatedVisibility(open, enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
@@ -382,7 +388,7 @@ private fun AdvancedCard(s: com.youtubly.app.blur.BlurSettings, model: com.youtu
                                     Text("Built-in models are already set up. Turn this on only if the preview above blurs men instead of women for this model.",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Switch(s.flipGender, { vm.setFlipGender(it) })
+                                Switch(s.flipGender, { vm.setFlipGender(it) }, colors = switchColors())
                             }
                         } else {
                         Text("Output index for 'female'", style = MaterialTheme.typography.labelLarge)
@@ -417,13 +423,13 @@ private fun ModelPickerCard(vm: BlurSettingsViewModel, modifier: Modifier) {
     val switching by vm.switching.collectAsStateWithLifecycle()
     Column(
         modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)).padding(16.dp),
+            .cardFill(Tokens.c.kCardBg).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Memory, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Memory, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Gender model", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+            Text("Gender model", style = MaterialTheme.typography.titleMedium, color = Tokens.c.kAccentDark,
                 modifier = Modifier.weight(1f))
             if (switching) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         }
@@ -447,7 +453,7 @@ private fun ModelPickerCard(vm: BlurSettingsViewModel, modifier: Modifier) {
                             Spacer(Modifier.width(8.dp))
                             Text("Default", style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 6.dp, vertical = 2.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                     }
                     Text(m.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -9,18 +9,11 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import com.youtubly.app.R
 
-/**
- * Cairo: a modern geometric typeface with a proper Arabic design (the Latin letters match it), so Arabic titles
- * no longer fall back to a different system font. Bundled (subset to Arabic + Latin), so it also works offline.
- */
-private val Display = FontFamily(
-    Font(R.font.cairo_regular, FontWeight.Normal),
-    Font(R.font.cairo_medium, FontWeight.Medium),
-    Font(R.font.cairo_semibold, FontWeight.SemiBold),
-    Font(R.font.cairo_bold, FontWeight.Bold),
-    Font(R.font.cairo_extrabold, FontWeight.ExtraBold),
-    Font(R.font.cairo_black, FontWeight.Black)
-)
+/** Booky's font: Cairo with tighter lines. Regular and bold; the weights in between use the nearer one. */
+private val Latin = FontFamily(Font(R.font.booky_ui_regular, FontWeight.Normal), Font(R.font.booky_ui_bold, FontWeight.Bold))
+
+/** The same font with the digits drawn as Arabic ones, for pages shown in Arabic. */
+private val Arabic = FontFamily(Font(R.font.booky_ui_ar_regular, FontWeight.Normal), Font(R.font.booky_ui_ar_bold, FontWeight.Bold))
 
 /**
  * Two rules that matter for Arabic:
@@ -28,26 +21,29 @@ private val Display = FontFamily(
  *  - the text direction follows the text itself, so an Arabic title lays out right-to-left (punctuation lands on the
  *    correct side) while English text is unchanged.
  */
-private fun style(weight: FontWeight, size: Int, lineHeight: Int? = null) = TextStyle(
-    fontFamily = Display,
-    fontWeight = weight,
-    fontSize = size.sp,
-    lineHeight = (lineHeight ?: (size * 1.4f).toInt()).sp,
-    letterSpacing = 0.sp,
-    textDirection = TextDirection.Content
-)
+private fun typography(family: FontFamily): Typography {
+    fun style(weight: FontWeight, size: Int, lineHeight: Int) = TextStyle(
+        fontFamily = family, fontWeight = weight, fontSize = size.sp, lineHeight = lineHeight.sp,
+        letterSpacing = 0.sp, textDirection = TextDirection.Content
+    )
+    return Typography(
+        displayLarge = style(FontWeight.Bold, 44, 52),
+        displayMedium = style(FontWeight.Bold, 38, 46),
+        displaySmall = style(FontWeight.Bold, 34, 40),
+        headlineLarge = style(FontWeight.Bold, 30, 38),
+        headlineMedium = style(FontWeight.Bold, 26, 34),
+        headlineSmall = style(FontWeight.Bold, 22, 30),
+        titleLarge = style(FontWeight.Bold, 20, 28),
+        titleMedium = style(FontWeight.Bold, 15, 22),
+        titleSmall = style(FontWeight.Bold, 13, 19),
+        bodyLarge = style(FontWeight.Normal, 15, 23),
+        bodyMedium = style(FontWeight.Normal, 14, 21),
+        bodySmall = style(FontWeight.Normal, 12, 18),
+        labelLarge = style(FontWeight.Bold, 14, 20),
+        labelMedium = style(FontWeight.Normal, 12, 16),
+        labelSmall = style(FontWeight.Bold, 10, 14)
+    )
+}
 
-val YoutublyTypography = Typography(
-    displaySmall = style(FontWeight.Black, 34, 40),
-    headlineMedium = style(FontWeight.ExtraBold, 26, 34),
-    headlineSmall = style(FontWeight.Bold, 22, 30),
-    titleLarge = style(FontWeight.Bold, 20, 28),
-    titleMedium = style(FontWeight.SemiBold, 15, 22),
-    titleSmall = style(FontWeight.SemiBold, 13, 19),
-    bodyLarge = style(FontWeight.Normal, 15, 23),
-    bodyMedium = style(FontWeight.Normal, 14, 21),
-    bodySmall = style(FontWeight.Medium, 12, 18),
-    labelLarge = style(FontWeight.SemiBold, 14, 20),
-    labelMedium = style(FontWeight.Medium, 12, 16),
-    labelSmall = style(FontWeight.Bold, 10, 14)
-)
+val YoutublyTypography = typography(Latin)
+val ArabicTypography = typography(Arabic)

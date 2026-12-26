@@ -75,6 +75,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.youtubly.app.presentation.search.SearchScreen
 import com.youtubly.app.presentation.signin.SignInScreen
 import com.youtubly.app.presentation.components.OfflineBanner
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.pageBackground
 
 private val tabs = listOf(
     NavTab(Screen.Home.route, "Home", Icons.Outlined.Home, Icons.Rounded.Home),
@@ -214,7 +216,7 @@ fun YoutublyNavHost(
         com.youtubly.app.presentation.components.LocalMiniBarClearance provides miniClearance,
         com.youtubly.app.presentation.components.LocalPlayerCovering provides { playerSheet.isExpanded }
     ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         // Shared elements (card thumbnail → player) need every destination inside one scope.
         SharedTransitionLayout(
             Modifier.fillMaxSize().nestedScroll(navScroll).padding(start = if (showRail) com.youtubly.app.presentation.components.NavRailWidth else 0.dp)
@@ -231,17 +233,13 @@ fun YoutublyNavHost(
                 ) {
                     composable(Screen.Home.route) {
                         ProvideNavScope {
-                            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
-                                com.youtubly.app.presentation.update.UpdateBanner(onOpen = { nav.navigate(Screen.Updates.route) })
-                                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                                    HomeScreen(
-                                        onVideoClick = { playerSheet.open(it.url) },
-                                        onOpenGroup = { g -> nav.navigate(Screen.ChannelGroup.createRoute(g)) },
-                                        onResumeQueue = { url, ms -> playerSheet.open(url, ms) },
-                                        playerActive = playerSheet.request != null
-                                    )
-                                }
-                            }
+                            HomeScreen(
+                                onVideoClick = { playerSheet.open(it.url) },
+                                onOpenGroup = { g -> nav.navigate(Screen.ChannelGroup.createRoute(g)) },
+                                onResumeQueue = { url, ms -> playerSheet.open(url, ms) },
+                                playerActive = playerSheet.request != null,
+                                banner = { com.youtubly.app.presentation.update.UpdateBanner(onOpen = { nav.navigate(Screen.Updates.route) }) }
+                            )
                         }
                     }
                     composable(Screen.Search.route) {
@@ -497,6 +495,15 @@ fun YoutublyNavHost(
                         )
                     }
                     composable(
+                        Screen.Appearance.route,
+                        enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(DUR)) + fadeIn(tween(DUR)) },
+                        exitTransition = { fadeOut(tween(200)) },
+                        popEnterTransition = { fadeIn(tween(250)) },
+                        popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
+                    ) {
+                        com.youtubly.app.presentation.look.AppearanceScreen(onBack = { nav.popBackStack() })
+                    }
+                    composable(
                         Screen.Hidden.route,
                         enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(DUR)) + fadeIn(tween(DUR)) },
                         exitTransition = { fadeOut(tween(200)) },
@@ -543,6 +550,8 @@ fun YoutublyNavHost(
             }
         }
 
+        // The theme's header colour behind the clock on every screen; the players draw their own black there.
+        if (!inPip && !isLocalPlayerRoute) com.youtubly.app.presentation.theme.StatusBarBand(Modifier.align(Alignment.TopCenter))
         if (showBanner) {
             OfflineBanner(modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding())
         }
@@ -557,14 +566,14 @@ fun YoutublyNavHost(
             androidx.compose.foundation.layout.Row(
                 Modifier
                     .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(androidx.compose.ui.graphics.Color(0xFF26262E))
+                    .background(Tokens.c.kScrimSheet)
                     .clickable { com.youtubly.app.core.Incognito.set(false) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.VisibilityOff, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.VisibilityOff, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(16.dp))
                 androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-                androidx.compose.material3.Text("Incognito", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelMedium)
+                androidx.compose.material3.Text("Incognito", color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -613,7 +622,7 @@ fun YoutublyNavHost(
                     .fillMaxHeight()
                     .width(com.youtubly.app.presentation.components.NavRailWidth)
                     .graphicsLayer { alpha = 1f - playerSheet.expandedFraction },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                containerColor = Tokens.c.kSurface
             ) {
                 androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                 tabs.forEach { tab ->
@@ -624,8 +633,8 @@ fun YoutublyNavHost(
                         icon = { androidx.compose.material3.Icon(if (selected) tab.selectedIcon else tab.icon, null) },
                         label = { androidx.compose.material3.Text(tab.label) },
                         colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primary,
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimary
+                            indicatorColor = Tokens.c.kAccent,
+                            selectedIconColor = Tokens.c.kTextOnAccent
                         )
                     )
                 }

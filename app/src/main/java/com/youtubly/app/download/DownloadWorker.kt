@@ -35,6 +35,7 @@ class DownloadWorker @AssistedInject constructor(
     private fun foregroundInfo(title: String, progress: Int): ForegroundInfo {
         val notification = NotificationCompat.Builder(applicationContext, Constants.DOWNLOAD_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setColor(com.youtubly.app.look.Themes.notifyColor(applicationContext))
             .setContentTitle(title)
             .setProgress(100, progress, progress == 0)
             .setOngoing(true)

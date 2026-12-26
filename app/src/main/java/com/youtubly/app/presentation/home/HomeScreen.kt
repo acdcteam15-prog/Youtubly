@@ -41,16 +41,13 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import com.youtubly.app.domain.model.Video
-import com.youtubly.app.presentation.components.AuroraBackground
 import com.youtubly.app.presentation.components.EmptyState
 import com.youtubly.app.presentation.components.ErrorView
-import com.youtubly.app.presentation.components.GradientTitle
 import com.youtubly.app.presentation.components.SkeletonFeed
 import com.youtubly.app.presentation.components.VideoCard
 import com.youtubly.app.presentation.components.VideoCardSkeleton
@@ -59,6 +56,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderColumn
+import com.youtubly.app.presentation.theme.HeaderTitle
+import com.youtubly.app.presentation.theme.cardFill
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -70,7 +72,9 @@ fun HomeScreen(
     onResumeQueue: (url: String, startMs: Long) -> Unit = { _, _ -> },
     /** A video is already loaded in the player (mini-player visible): the Continue chip would only repeat it. */
     playerActive: Boolean = false,
-    viewModel: HomeViewModel = hiltViewModel()
+    viewModel: HomeViewModel = hiltViewModel(),
+    /** Shown under the title (the "update available" card). */
+    banner: @Composable () -> Unit = {}
 ) {
     val resumeVm: ResumeQueueViewModel = hiltViewModel()
     val pendingQueue by resumeVm.pending.collectAsStateWithLifecycle()
@@ -95,18 +99,19 @@ fun HomeScreen(
         }
     }
 
-    AuroraBackground {
+    Box(Modifier.fillMaxSize()) {
         com.youtubly.app.presentation.components.Refreshable(refreshing, viewModel::load, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-                GradientTitle("Youtubly")
+            HeaderColumn(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp)) {
+                HeaderTitle("Youtubly")
                 Text(
                     if (signedIn) "Your YouTube, minus ads, Shorts and sponsors." else "Ad-free. Sponsor-free. Sign in on You for your feed.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Tokens.c.kOnPrimarySoft
                 )
             }
-            Spacer(Modifier.height(14.dp))
+            banner()
+            Spacer(Modifier.height(10.dp))
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -126,7 +131,7 @@ fun HomeScreen(
                                     Modifier.size(18.dp).clickable { resumeVm.dismiss() }
                                 )
                             },
-                            shape = MaterialTheme.shapes.extraLarge
+                            shape = PillShape
                         )
                     }
                 }
@@ -141,10 +146,10 @@ fun HomeScreen(
                                 }) { Text(f.label, modifier = Modifier.padding(end = 10.dp)) }
                             } else Text(f.label)
                         },
-                        shape = MaterialTheme.shapes.extraLarge,
+                        shape = PillShape,
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            selectedContainerColor = Tokens.c.kAccent,
+                            selectedLabelColor = Tokens.c.kTextOnAccent
                         )
                     )
                 }
@@ -155,7 +160,7 @@ fun HomeScreen(
                         onClick = { onOpenGroup(g) },
                         label = { Text(g) },
                         leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Folder, null) },
-                        shape = MaterialTheme.shapes.extraLarge
+                        shape = PillShape
                     )
                 }
             }
@@ -236,7 +241,7 @@ private fun ContinueWatchingBanner(video: com.youtubly.app.domain.model.Video, o
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .cardFill(Tokens.c.kCardBg)
             .clickable(onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -246,13 +251,13 @@ private fun ContinueWatchingBanner(video: com.youtubly.app.domain.model.Video, o
                 model = com.youtubly.app.presentation.components.thumbnailFor(video.thumbnailUrl), contentDescription = null, channel = com.youtubly.app.blur.channelKeyOf(video.uploaderUrl),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
             )
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
-                Box(Modifier.fillMaxWidth(progress).height(3.dp).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Tokens.c.kTextOnDark.copy(alpha = 0.3f))) {
+                Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Tokens.c.kAccent))
             }
         }
         Spacer(Modifier.width(12.dp))
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text("Continue watching", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text("Continue watching", style = MaterialTheme.typography.labelMedium, color = Tokens.c.kAccentDark)
             Text(
                 video.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis

@@ -2,19 +2,25 @@ package com.youtubly.app.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.youtubly.app.presentation.theme.Tokens
 
 /** Forces light (white) status-bar icons while in composition; restores on leave. */
 @Composable
 fun LightStatusBarIcons() {
     val view = LocalView.current
+    val headerIsLight by androidx.compose.runtime.rememberUpdatedState(com.youtubly.app.look.GradientMath.isLight(Tokens.look.colors.kPrimary))
     DisposableEffect(view) {
         val window = (view.context as? android.app.Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        val previous = controller?.isAppearanceLightStatusBars
+        com.youtubly.app.presentation.theme.StatusIcons.held = true
         controller?.isAppearanceLightStatusBars = false
-        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
+        onDispose {
+            com.youtubly.app.presentation.theme.StatusIcons.held = false
+            controller?.isAppearanceLightStatusBars = headerIsLight        // of the theme now, which may have changed meanwhile
+        }
     }
 }
 

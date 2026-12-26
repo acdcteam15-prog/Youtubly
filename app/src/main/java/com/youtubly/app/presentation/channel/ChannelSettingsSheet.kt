@@ -48,6 +48,8 @@ import com.youtubly.app.blur.GenderRule
 import com.youtubly.app.domain.audio.EqPreset
 import com.youtubly.app.playback.VolumeBoost
 import com.youtubly.app.presentation.player.formatSpeed
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.switchColors
 
 /**
  * Everything that can be set for one channel, in four groups: Playback, Sound, Blur, Feed and downloads.
@@ -160,7 +162,7 @@ fun ChannelSettingsSheet(channel: ChannelRef, onDismiss: () -> Unit, vm: Channel
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(checked = d.autoDownload, onCheckedChange = vm::setAutoDownload, modifier = Modifier.padding(start = 12.dp))
+                Switch(checked = d.autoDownload, onCheckedChange = vm::setAutoDownload, modifier = Modifier.padding(start = 12.dp), colors = switchColors())
             }
             Choice("Delete downloads once watched", listOf<Pair<String, Boolean?>>("Default" to null, "Yes" to true, "No" to false), d.autoDeleteWatched, vm::setAutoDelete)
         }
@@ -171,7 +173,7 @@ fun ChannelSettingsSheet(channel: ChannelRef, onDismiss: () -> Unit, vm: Channel
 private fun Group(title: String) {
     Spacer(Modifier.height(20.dp))
     HorizontalDivider()
-    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
+    Text(title, style = MaterialTheme.typography.titleMedium, color = Tokens.c.kAccentDark, modifier = Modifier.padding(top = 12.dp))
 }
 
 @Composable

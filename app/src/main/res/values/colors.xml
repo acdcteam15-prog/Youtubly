@@ -1,5 +1,6 @@
 <resources>
-    <color name="youtubly_red">#FFFF2E4D</color>
-    <color name="youtubly_violet">#FF7C4DFF</color>
-    <color name="youtubly_dark">#FF0B0B10</color>
+    <!-- Only for what Android draws before the app runs. Values of the default theme (Booky), light; see values-night.
+         Everything else takes its colours from look/ThemeTable.kt. -->
+    <color name="look_window">#F8F1DE</color>
+    <color name="look_shortcut">#A8761B</color>
 </resources>

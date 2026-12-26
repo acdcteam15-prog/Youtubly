@@ -91,9 +91,13 @@ import com.youtubly.app.domain.editor.SnapshotFormat
 import com.youtubly.app.domain.editor.TrimHandle
 import com.youtubly.app.domain.editor.TrimRules
 import com.youtubly.app.domain.model.DownloadItem
-import com.youtubly.app.presentation.components.GradientTitle
 import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.shimmer
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
+import com.youtubly.app.presentation.theme.HeaderColumn
+import com.youtubly.app.presentation.theme.HeaderTitle
+import com.youtubly.app.presentation.theme.cardFill
 
 /**
  * The Edit tab. Opens a saved video (from Saved → long-press → Edit, or the picker here),
@@ -128,22 +132,16 @@ fun EditorScreen(viewModel: EditorViewModel = hiltViewModel()) {
         }
     }
 
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    HeaderColumn(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        HeaderTitle("Edit", style = MaterialTheme.typography.headlineMedium)
+        Text("Trim, cut, merge and compress · saved to Download/Youtubly", style = MaterialTheme.typography.bodySmall, color = Tokens.c.kOnPrimarySoft)
+    }
     LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance()),
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp + com.youtubly.app.presentation.components.miniBarClearance()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "header") {
-            Column(Modifier.padding(horizontal = 4.dp, vertical = 12.dp)) {
-                GradientTitle("Edit", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "Trim, cut, merge and compress · saved to Download/Youtubly",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
         val session = ui.session
         when {
             ui.loading -> item(key = "loading") {
@@ -249,6 +247,7 @@ fun EditorScreen(viewModel: EditorViewModel = hiltViewModel()) {
             }
         }
     }
+    }
 }
 
 @OptIn(UnstableApi::class)
@@ -269,7 +268,7 @@ private fun SessionCard(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -305,7 +304,7 @@ private fun SessionCard(
 private fun ColumnScope.EditorPreview(session: EditorSession, viewModel: EditorViewModel, playing: Boolean) {
     val audioOnly = session.source.audioOnly
         Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(Color.Black),
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(VideoFrame),
             contentAlignment = Alignment.Center
         ) {
             AndroidView(
@@ -324,9 +323,9 @@ private fun ColumnScope.EditorPreview(session: EditorSession, viewModel: EditorV
             if (audioOnly) {
                 // No picture to show: the download's thumbnail (if any) with a headphones badge.
                 BlurredAsyncImage(session.source.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                Box(Modifier.fillMaxSize().background(Tokens.c.kScrim.copy(alpha = 0.45f)))
                 Icon(
-                    Icons.Rounded.Headphones, null, tint = Color.White,
+                    Icons.Rounded.Headphones, null, tint = Tokens.c.kTextOnDark,
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp).size(22.dp)
                 )
             }
@@ -334,9 +333,9 @@ private fun ColumnScope.EditorPreview(session: EditorSession, viewModel: EditorV
             Box(Modifier.fillMaxSize().clickable(onClick = viewModel::togglePlay))
             this@EditorPreview.AnimatedVisibility(visible = !playing, enter = fadeIn(), exit = fadeOut()) {
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
+                    Modifier.size(56.dp).clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.55f)),
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.PlayArrow, "Play selection", tint = Color.White, modifier = Modifier.size(32.dp)) }
+                ) { Icon(Icons.Rounded.PlayArrow, "Play selection", tint = Tokens.c.kTextOnDark, modifier = Modifier.size(32.dp)) }
             }
         }
 }
@@ -356,13 +355,13 @@ private fun ColumnScope.EditorControls(
         if (viewModel.needsConversion(session)) {
             // One tap: whole file → MP4 (or M4A for audio), nothing else changed.
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 12.dp, end = 4.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     "This file is ${ConvertRules.formatLabel(session.source.path)}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = viewModel::convertWholeFile) {
@@ -445,7 +444,7 @@ private fun ColumnScope.EditorControls(
                     ) {
                         Text(
                             f.name,
-                            color = if (f == snapshotFormat) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (f == snapshotFormat) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = if (f == snapshotFormat) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
                         )
                     }
@@ -522,7 +521,7 @@ private fun OutputSettingsCard(output: OutputSettings, estimate: Long?, viewMode
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .cardFill(Tokens.c.kCardBg)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -594,17 +593,17 @@ private fun MergeRow(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Tokens.c.kCardBg)
             .bounceClick(scaleDown = 0.98f, onClick = onToggle)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             Modifier.size(28.dp).clip(CircleShape)
-                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(if (selected) Tokens.c.kAccent else Tokens.c.kSurfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            if (selected) Text("${order + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+            if (selected) Text("${order + 1}", style = MaterialTheme.typography.labelLarge, color = Tokens.c.kTextOnAccent)
         }
         Spacer(Modifier.width(10.dp))
         Box(Modifier.width(80.dp).height(45.dp).clip(RoundedCornerShape(8.dp)).shimmer()) {
@@ -659,7 +658,7 @@ private fun CandidateRow(item: DownloadItem, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .bounceClick(scaleDown = 0.98f, onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -678,7 +677,7 @@ private fun CandidateRow(item: DownloadItem, onClick: () -> Unit) {
         )
         Icon(
             if (item.isAudioOnly) Icons.Rounded.Headphones else Icons.Rounded.ContentCut, "Edit",
-            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp)
+            tint = Tokens.c.kAccentDark, modifier = Modifier.padding(start = 8.dp)
         )
     }
 }
@@ -696,7 +695,7 @@ private fun JobRow(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .cardFill(Tokens.c.kCardBg)
             .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -730,7 +729,7 @@ private fun JobRow(
                 Spacer(Modifier.height(4.dp))
                 Text("Exporting · ${job.progress}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            EditJobStatus.COMPLETED -> StatusLine(Icons.Rounded.CheckCircle, "Saved · ${job.outputName ?: "Download/Youtubly"}", MaterialTheme.colorScheme.tertiary)
+            EditJobStatus.COMPLETED -> StatusLine(Icons.Rounded.CheckCircle, "Saved · ${job.outputName ?: "Download/Youtubly"}", Tokens.c.kSuccess)
             EditJobStatus.FAILED -> StatusLine(Icons.Rounded.ErrorOutline, job.error ?: "Failed", MaterialTheme.colorScheme.error)
             EditJobStatus.CANCELLED -> StatusLine(Icons.Rounded.Close, "Cancelled", MaterialTheme.colorScheme.onSurfaceVariant)
         }

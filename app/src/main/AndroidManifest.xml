@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Sets the daily theme's alarm again after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".YoutublyApplication"
@@ -25,18 +27,13 @@
         tools:targetApi="34">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".AppActivity"
             android:exported="true"
             android:theme="@style/Theme.Youtubly.Starting"
             android:launchMode="singleTop"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
             <!--
               YouTube links from browsers / chat apps. Android 12+ only opens unverified web
               links in an app once the user enables them (You → Settings → "Open YouTube links");
@@ -81,9 +78,353 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="video/*" />
             </intent-filter>
+        </activity>
+
+        <!--
+          The launcher entries. Exactly one is enabled: this one (the original icon, under the name home screens already know),
+          or the icon of the active theme below. look/AppIcon.kt switches them.
+        -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:enabled="true" android:exported="true"
+            android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <!-- Long-press app icon shortcuts: Search, Continue watching, Downloads, Audio. -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
+        <!-- theme icons: begin (tools/make_theme_icons.py) -->
+        <activity-alias android:name=".icon.booky" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_booky" android:roundIcon="@mipmap/ic_look_booky" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.booky.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_booky_night" android:roundIcon="@mipmap/ic_look_booky_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.classic" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_classic" android:roundIcon="@mipmap/ic_look_classic" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.classic.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_classic_night" android:roundIcon="@mipmap/ic_look_classic_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.paper" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_paper" android:roundIcon="@mipmap/ic_look_paper" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.paper.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_paper_night" android:roundIcon="@mipmap/ic_look_paper_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.sky" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_sky" android:roundIcon="@mipmap/ic_look_sky" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.sky.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_sky_night" android:roundIcon="@mipmap/ic_look_sky_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.mint" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_mint" android:roundIcon="@mipmap/ic_look_mint" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.mint.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_mint_night" android:roundIcon="@mipmap/ic_look_mint_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.ocean" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_ocean" android:roundIcon="@mipmap/ic_look_ocean" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.ocean.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_ocean_night" android:roundIcon="@mipmap/ic_look_ocean_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.forest" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_forest" android:roundIcon="@mipmap/ic_look_forest" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.forest.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_forest_night" android:roundIcon="@mipmap/ic_look_forest_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.rose" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_rose" android:roundIcon="@mipmap/ic_look_rose" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.rose.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_rose_night" android:roundIcon="@mipmap/ic_look_rose_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.graphite" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_graphite" android:roundIcon="@mipmap/ic_look_graphite" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.graphite.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_graphite_night" android:roundIcon="@mipmap/ic_look_graphite_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.black" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_black" android:roundIcon="@mipmap/ic_look_black" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.black.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_black_night" android:roundIcon="@mipmap/ic_look_black_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.emerald" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_emerald" android:roundIcon="@mipmap/ic_look_emerald" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.emerald.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_emerald_night" android:roundIcon="@mipmap/ic_look_emerald_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.midnight" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_midnight" android:roundIcon="@mipmap/ic_look_midnight" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.midnight.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_midnight_night" android:roundIcon="@mipmap/ic_look_midnight_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.lavender" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_lavender" android:roundIcon="@mipmap/ic_look_lavender" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.lavender.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_lavender_night" android:roundIcon="@mipmap/ic_look_lavender_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.sunset" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_sunset" android:roundIcon="@mipmap/ic_look_sunset" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.sunset.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_sunset_night" android:roundIcon="@mipmap/ic_look_sunset_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.coffee" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_coffee" android:roundIcon="@mipmap/ic_look_coffee" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.coffee.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_coffee_night" android:roundIcon="@mipmap/ic_look_coffee_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.olive" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_olive" android:roundIcon="@mipmap/ic_look_olive" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.olive.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_olive_night" android:roundIcon="@mipmap/ic_look_olive_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.cherry" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_cherry" android:roundIcon="@mipmap/ic_look_cherry" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.cherry.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_cherry_night" android:roundIcon="@mipmap/ic_look_cherry_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.arctic" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_arctic" android:roundIcon="@mipmap/ic_look_arctic" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.arctic.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_arctic_night" android:roundIcon="@mipmap/ic_look_arctic_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.turquoise" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_turquoise" android:roundIcon="@mipmap/ic_look_turquoise" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.turquoise.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_turquoise_night" android:roundIcon="@mipmap/ic_look_turquoise_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.coral" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_coral" android:roundIcon="@mipmap/ic_look_coral" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name=".icon.coral.night" android:targetActivity=".AppActivity" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_look_coral_night" android:roundIcon="@mipmap/ic_look_coral_night" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <!-- theme icons: end -->
+
+        <!-- Theme of the day: Fajr, sunrise, and after a restart, an update or a clock change. -->
+        <receiver android:name=".look.LookAlarm" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Home-screen widget: Continue watching + now-playing controls (Glance). -->
         <receiver

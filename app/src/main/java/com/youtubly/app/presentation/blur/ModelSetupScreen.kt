@@ -26,6 +26,8 @@ import com.youtubly.app.presentation.components.shimmer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.cardFill
 
 @HiltViewModel
 class ModelSetupViewModel @Inject constructor(
@@ -101,6 +103,7 @@ fun ModelSetupScreen(vm: ModelSetupViewModel = hiltViewModel()) {
     ).value
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        com.youtubly.app.presentation.theme.StatusBarBand()
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -112,7 +115,7 @@ fun ModelSetupScreen(vm: ModelSetupViewModel = hiltViewModel()) {
                         (scaleIn(spring(0.5f)) + fadeIn()) togetherWith (scaleOut() + fadeOut())
                     }, label = "setupIcon") { ready ->
                         Icon(if (ready) Icons.Rounded.CheckCircle else Icons.Rounded.FaceRetouchingOff, null,
-                            Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
+                            Modifier.size(72.dp), tint = Tokens.c.kAccentDark)
                     }
                 }
             }
@@ -155,7 +158,7 @@ fun ModelSetupScreen(vm: ModelSetupViewModel = hiltViewModel()) {
                                     // Connecting / size unknown: skeleton card instead of a bare bar.
                                     Column(
                                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-                                            .background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
+                                            .cardFill(Tokens.c.kCardBg).padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(CircleShape).shimmer())

@@ -67,7 +67,7 @@ object SettingsBackupCodec {
 }
 
 /**
- * Exports / imports the app's settings (general, content blur and music remover, including the
+ * Exports / imports the app's settings (general, look, content blur and music remover, including the
  * excluded channels and videos). Needed because Android backup is disabled for this app, so a reinstall wipes them.
  *
  * Not included: sign-in session, downloads, history, playlists, and the gender model file.
@@ -77,6 +77,7 @@ class SettingsBackup @Inject constructor(
     private val userPreferences: UserPreferences,
     private val blurStore: BlurPreferencesStore,
     private val musicStore: com.youtubly.app.music.MusicPreferencesStore,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) {
     /** Keys that are per-device state rather than settings. */
     private val skip = setOf("subs_seen_ids", "benchmarks")   // benchmarks: speed of THIS phone
@@ -85,6 +86,7 @@ class SettingsBackup @Inject constructor(
         "app" to dump(userPreferences.rawStore),
         "blur" to dump(blurStore.ds),
         "music" to dump(musicStore.ds),
+        "look" to com.youtubly.app.look.Themes.dump(appContext),
     ))
 
     /** Writes every setting found in the backup over the current one (others are left as they are).
@@ -92,7 +94,7 @@ class SettingsBackup @Inject constructor(
     suspend fun import(text: String): Int {
         val data = SettingsBackupCodec.decode(text)
         return restore(userPreferences.rawStore, data["app"].orEmpty()) + restore(blurStore.ds, data["blur"].orEmpty()) +
-            restore(musicStore.ds, data["music"].orEmpty())
+            restore(musicStore.ds, data["music"].orEmpty()) + com.youtubly.app.look.Themes.restore(appContext, data["look"].orEmpty())
     }
 
     private suspend fun dump(ds: DataStore<Preferences>): Map<String, Any> {

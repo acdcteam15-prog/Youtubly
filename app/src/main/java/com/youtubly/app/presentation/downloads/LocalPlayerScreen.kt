@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,6 +55,9 @@ import androidx.media3.ui.PlayerView
 import com.youtubly.app.playback.PipState
 import com.youtubly.app.presentation.components.ErrorView
 import com.youtubly.app.presentation.components.SkeletonFeed
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
+import com.youtubly.app.presentation.theme.PillShape
 
 /**
  * Plays a saved (downloaded) file through the same singleton PlayerController the streamed
@@ -103,7 +105,7 @@ fun LocalPlayerScreen(
     androidx.activity.compose.BackHandler(enabled = fullscreen && !screenLocked) { fullscreen = false }
     androidx.activity.compose.BackHandler(enabled = screenLocked) { /* swallowed while locked */ }
 
-    Box(Modifier.fillMaxSize().background(if (inPip) Color.Black else MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().background(if (inPip) VideoFrame else MaterialTheme.colorScheme.background)) {
         when (val s = state) {
             is LocalPlayerUiState.Loading -> if (!inPip) SkeletonFeed(count = 1)
             is LocalPlayerUiState.NotFound ->
@@ -114,7 +116,7 @@ fun LocalPlayerScreen(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .background(Color.Black)
+                        .background(VideoFrame)
                         .graphicsLayer { translationY = dragY; val k = 1f - (dragY / 2000f).coerceIn(0f, 0.25f); scaleX = k; scaleY = k }
                         .then(if (inPip || fullscreen) Modifier.fillMaxSize() else Modifier.statusBarsPadding().aspectRatio(16f / 9f))
                 ) {
@@ -143,7 +145,7 @@ fun LocalPlayerScreen(
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Rounded.Headphones, null,
-                                    tint = Color.White.copy(alpha = 0.85f),
+                                    tint = Tokens.c.kTextOnDark.copy(alpha = 0.85f),
                                     modifier = Modifier.fillMaxWidth().padding(48.dp)
                                 )
                             }
@@ -244,7 +246,7 @@ private fun LocalPlaybackSettingsSheet(viewModel: LocalPlayerViewModel, isAudioO
             }
             if (running != null) Text(
                 if (running.endOfVideo) "Stops at the end of this video" else "Stops in ${fmt(running.remainingMs)}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodySmall, color = Tokens.c.kAccentDark,
                 modifier = Modifier.padding(top = 6.dp)
             )
 
@@ -285,8 +287,8 @@ private fun Chips(content: @Composable () -> Unit) =
 private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) =
     androidx.compose.material3.FilterChip(
         selected = selected, onClick = onClick, label = { Text(label) },
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = PillShape,
         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            selectedContainerColor = Tokens.c.kAccent, selectedLabelColor = Tokens.c.kTextOnAccent
         )
     )

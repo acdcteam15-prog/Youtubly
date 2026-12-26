@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +51,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.youtubly.app.playback.PlayerController
 import kotlin.math.roundToInt
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.VideoFrame
 
 /** Snapshot of the singleton player, refreshed on every player event. */
 private data class MiniSnapshot(val active: Boolean, val playing: Boolean, val title: String)
@@ -90,7 +91,7 @@ fun MiniPlayer(
     val audioOnly = controller.isAudioMode
 
     if (systemPip) {
-        Box(modifier.fillMaxSize().background(Color.Black)) {
+        Box(modifier.fillMaxSize().background(VideoFrame)) {
             if (!audioOnly) VideoSurface(controller, Modifier.fillMaxSize())
         }
         return
@@ -118,7 +119,7 @@ fun MiniPlayer(
                 .width(cardWidth)
                 .shadow(16.dp, RoundedCornerShape(16.dp))
                 .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(Tokens.c.kSurface)
                 .pointerInput(maxX, maxY) {
                     detectDragGestures(
                         onDragEnd = {
@@ -145,9 +146,9 @@ fun MiniPlayer(
                 }
                 .clickable(onClick = onExpand)
         ) {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(VideoFrame)) {
                 if (audioOnly) {
-                    Icon(Icons.Rounded.GraphicEq, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(36.dp))
+                    Icon(Icons.Rounded.GraphicEq, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.align(Alignment.Center).size(36.dp))
                 } else {
                     VideoSurface(controller, Modifier.fillMaxSize())
                 }
@@ -185,8 +186,8 @@ private fun MiniProgress(controller: PlayerController, playing: Boolean, modifie
             kotlinx.coroutines.delay(500)
         }
     }
-    Box(modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.25f))) {
-        Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(MaterialTheme.colorScheme.primary))
+    Box(modifier.fillMaxWidth().height(2.dp).background(Tokens.c.kTextOnDark.copy(alpha = 0.25f))) {
+        Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(Tokens.c.kAccent))
     }
 }
 

@@ -31,10 +31,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import com.youtubly.app.presentation.theme.Tokens
 
 /** Diagonal sweeping shimmer used for skeleton placeholders. */
 fun Modifier.shimmer(): Modifier = composed {
-    if (rememberReduceMotion()) return@composed background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    if (rememberReduceMotion()) return@composed background(Tokens.c.kSkeleton)
     val transition = rememberInfiniteTransition(label = "shimmer")
     val x by transition.animateFloat(
         initialValue = -600f,
@@ -42,8 +43,8 @@ fun Modifier.shimmer(): Modifier = composed {
         animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
         label = "shimmerX"
     )
-    val base = MaterialTheme.colorScheme.surfaceContainerHigh
-    val highlight = MaterialTheme.colorScheme.surfaceContainerHighest
+    val base = Tokens.c.kSkeleton
+    val highlight = Tokens.c.kCardBg
     background(
         Brush.linearGradient(
             colors = listOf(base, highlight, base),

@@ -81,11 +81,13 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -96,16 +98,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.youtubly.app.domain.model.AuthState
 import com.youtubly.app.domain.model.Video
-import com.youtubly.app.presentation.components.AuroraBackground
 import com.youtubly.app.presentation.components.PlainBackground
-import com.youtubly.app.presentation.components.GradientTitle
 import com.youtubly.app.presentation.components.LocalWatchProgress
 import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.formatCount
 import com.youtubly.app.presentation.components.rememberBranding
 import com.youtubly.app.presentation.components.shimmer
 import com.youtubly.app.presentation.components.staggeredEntrance
-import com.youtubly.app.presentation.theme.BrandGradient
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.HeaderTitle
+import com.youtubly.app.presentation.theme.switchColors
 
 @Composable
 fun LibraryScreen(
@@ -133,10 +137,6 @@ fun LibraryScreen(
     val bedtimeEnd by viewModel.bedtimeEnd.collectAsStateWithLifecycle()
     val bedtimeVolume by viewModel.bedtimeVolume.collectAsStateWithLifecycle()
     val backgroundAudio by viewModel.backgroundAudio.collectAsStateWithLifecycle()
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val accent by viewModel.accent.collectAsStateWithLifecycle()
-    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
-    val tintedSurfaces by viewModel.tintedSurfaces.collectAsStateWithLifecycle()
     val seekStep by viewModel.seekStep.collectAsStateWithLifecycle()
     val swipe by viewModel.swipe.collectAsStateWithLifecycle()
     val rotateToFullscreen by viewModel.rotateToFullscreen.collectAsStateWithLifecycle()
@@ -162,12 +162,9 @@ fun LibraryScreen(
         ) {
             // ---- Title + settings gear ----
             item {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("You", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurface) }
+                HeaderRow(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+                    HeaderTitle("You", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, "Settings") }
                 }
             }
 
@@ -182,7 +179,7 @@ fun LibraryScreen(
                         Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .background(Tokens.c.kSurfaceVariant)
                             .then(if (account.loading) Modifier.shimmer() else Modifier),
                         contentAlignment = Alignment.Center
                     ) {
@@ -274,7 +271,7 @@ fun LibraryScreen(
                                     Modifier
                                         .size(64.dp)
                                         .clip(CircleShape)
-                                        .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+                                        .border(2.dp, Tokens.c.kAccent, CircleShape)
                                         .padding(3.dp)
                                         .clip(CircleShape)
                                         .shimmer()
@@ -314,8 +311,8 @@ private fun VideoRow(videos: List<Video>, onVideoClick: (Video) -> Unit) {
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium).shimmer()) {
                     BlurredAsyncImage(branding?.thumbnailUrl ?: com.youtubly.app.presentation.components.thumbnailFor(v.thumbnailUrl), null, channel = com.youtubly.app.blur.channelKeyOf(v.uploaderUrl), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     if (progress > 0.01f) {
-                        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
-                            Box(Modifier.fillMaxWidth(progress).height(3.dp).background(MaterialTheme.colorScheme.primary))
+                        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Tokens.c.kTextOnDark.copy(alpha = 0.3f))) {
+                            Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Tokens.c.kAccent))
                         }
                     }
                 }
@@ -356,119 +353,30 @@ internal fun ToggleRow(icon: ImageVector, title: String, subtitle: String, check
         Switch(
             checked = checked,
             onCheckedChange = change,
-            colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary)
+            colors = switchColors()
         )
     }
 }
 
-@kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** Choosing a time (minutes after midnight), in the colours of the theme. */
+@kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun AppearanceSettings(
-    mode: String,
-    accent: Int,
-    dynamicColor: Boolean,
-    tinted: Boolean,
-    onMode: (String) -> Unit,
-    onAccent: (Int) -> Unit,
-    onDynamic: (Boolean) -> Unit,
-    onTinted: (Boolean) -> Unit
-) {
-    // Wallpaper colours need Android 12+; on older devices the toggle is hidden entirely.
-    val dynamicSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-    val swatchesEnabled = !(dynamicSupported && dynamicColor)
-    Column {
-        Text("Theme", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(8.dp))
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            com.youtubly.app.presentation.theme.ThemeMode.entries.forEach { m ->
-                androidx.compose.material3.FilterChip(
-                    selected = mode == m.name,
-                    onClick = { onMode(m.name) },
-                    label = { Text(m.label) },
-                    shape = MaterialTheme.shapes.extraLarge
-                )
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        if (dynamicSupported) {
-            ToggleRow(Icons.Rounded.Wallpaper, "Use wallpaper colours", "Material You — overrides the accent below", dynamicColor, onDynamic)
-            Spacer(Modifier.height(14.dp))
-        }
-        val accents = com.youtubly.app.presentation.theme.Accents
-        val singles = accents.withIndex().filter { it.value.secondary == null }
-        val palettes = accents.withIndex().filter { it.value.secondary != null }
-        val dim = if (swatchesEnabled) 1f else 0.38f
-        Column(
-            Modifier.graphicsLayer { alpha = dim }
-                .then(if (swatchesEnabled) Modifier else Modifier.semantics { disabled() })
-        ) {
-            Text("Accent colour", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(10.dp))
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                singles.forEach { (i, a) -> AccentSwatch(a, selected = swatchesEnabled && i == accent, enabled = swatchesEnabled) { onAccent(i) } }
-            }
-            Spacer(Modifier.height(16.dp))
-            Text("Palettes", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(
-                "Set the accent plus matching secondary colours",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(10.dp))
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                palettes.forEach { (i, a) -> AccentSwatch(a, selected = swatchesEnabled && i == accent, enabled = swatchesEnabled, showName = true) { onAccent(i) } }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        ToggleRow(
-            Icons.Rounded.Palette,
-            "Tinted surfaces",
-            if (mode == "BLACK") "Colours cards and sheets; the background stays pure black" else "Colours the background and cards with your accent",
-            tinted,
-            onTinted
-        )
-    }
-}
-
-/** One colour choice: a circle (split diagonally for palettes) with an optional caption. */
-@Composable
-private fun AccentSwatch(
-    a: com.youtubly.app.presentation.theme.Accent,
-    selected: Boolean,
-    enabled: Boolean,
-    showName: Boolean = false,
-    onClick: () -> Unit
-) {
-    val fill = if (a.secondary != null) {
-        androidx.compose.ui.graphics.Brush.linearGradient(
-            0.5f to a.color, 0.5f to a.secondary,
-            start = androidx.compose.ui.geometry.Offset.Zero,
-            end = androidx.compose.ui.geometry.Offset.Infinite
-        )
-    } else androidx.compose.ui.graphics.SolidColor(a.color)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(52.dp)) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(fill)
-                .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) Icon(Icons.Rounded.Check, a.name, tint = Color.White, modifier = Modifier.size(18.dp))
-        }
-        if (showName) {
-            Spacer(Modifier.height(4.dp))
-            Text(a.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
+private fun TimeDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val state = androidx.compose.material3.rememberTimePickerState(
+        initial / 60, initial % 60, android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            androidx.compose.material3.TimePicker(state, colors = androidx.compose.material3.TimePickerDefaults.colors(
+                clockDialColor = Tokens.c.kSurfaceVariant, selectorColor = Tokens.c.kAccent, clockDialSelectedContentColor = Tokens.c.kTextOnAccent,
+                timeSelectorSelectedContainerColor = Tokens.c.kAccent, timeSelectorSelectedContentColor = Tokens.c.kTextOnAccent,
+                timeSelectorUnselectedContainerColor = Tokens.c.kSurfaceVariant
+            ))
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(state.hour * 60 + state.minute) }) { Text("OK") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 internal fun hhmm(min: Int): String = "%02d:%02d".format(min / 60, min % 60)
@@ -476,13 +384,9 @@ internal fun hhmm(min: Int): String = "%02d:%02d".format(min / 60, min % 60)
 /** Start / end times (system time picker) and the volume cap, under the Bedtime toggle. */
 @Composable
 internal fun BedtimeDetails(start: Int, end: Int, volume: Int, onStart: (Int) -> Unit, onEnd: (Int) -> Unit, onVolume: (Int) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    fun pick(initial: Int, onPick: (Int) -> Unit) {
-        android.app.TimePickerDialog(
-            ctx, { _, h, m -> onPick(h * 60 + m) }, initial / 60, initial % 60,
-            android.text.format.DateFormat.is24HourFormat(ctx)
-        ).show()
-    }
+    var picking by remember { mutableStateOf<Pair<Int, (Int) -> Unit>?>(null) }
+    fun pick(initial: Int, onPick: (Int) -> Unit) { picking = initial to onPick }
+    picking?.let { (initial, onPick) -> TimeDialog(initial, onDismiss = { picking = null }) { picking = null; onPick(it) } }
     Column(Modifier.padding(start = 38.dp, top = 4.dp, bottom = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.AssistChip(onClick = { pick(start, onStart) }, label = { Text("From ${hhmm(start)}") })
@@ -505,15 +409,14 @@ internal fun BedtimeDetails(start: Int, end: Int, volume: Int, onStart: (Int) ->
 @kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun DownloadRulesSettings(rules: com.youtubly.app.domain.download.DownloadRules, onChange: (com.youtubly.app.domain.download.DownloadRules) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    fun pickHour(initial: Int, onPick: (Int) -> Unit) {
-        android.app.TimePickerDialog(ctx, { _, h, _ -> onPick(h) }, initial, 0, android.text.format.DateFormat.is24HourFormat(ctx)).show()
-    }
+    var picking by remember { mutableStateOf<Pair<Int, (Int) -> Unit>?>(null) }
+    fun pickHour(initial: Int, onPick: (Int) -> Unit) { picking = initial to onPick }
+    picking?.let { (initial, onPick) -> TimeDialog(initial * 60, onDismiss = { picking = null }) { picking = null; onPick(it / 60) } }
     Column {
         ToggleRow(Icons.Rounded.Wifi, "Wi-Fi only", "Downloads wait until you're on Wi-Fi (not mobile data)", rules.wifiOnly) { onChange(rules.copy(wifiOnly = it)) }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.BatteryAlert, null, tint = MaterialTheme.colorScheme.secondary)
+            Icon(Icons.Rounded.BatteryAlert, null, tint = Tokens.c.kAccentDark)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Pause on low battery", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -525,7 +428,7 @@ internal fun DownloadRulesSettings(rules: com.youtubly.app.domain.download.Downl
             com.youtubly.app.domain.download.DownloadRules.BATTERY_STEPS.forEach { pct ->
                 androidx.compose.material3.FilterChip(
                     selected = rules.minBatteryPercent == pct, onClick = { onChange(rules.copy(minBatteryPercent = pct)) },
-                    label = { Text(if (pct == 0) "Off" else "$pct%") }, shape = MaterialTheme.shapes.extraLarge
+                    label = { Text(if (pct == 0) "Off" else "$pct%") }, shape = PillShape
                 )
             }
         }
@@ -567,7 +470,7 @@ internal fun SwipeActionsSettings(
         androidx.compose.animation.AnimatedVisibility(s.right || s.left) {
             Column(Modifier.padding(top = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Straighten, null, tint = MaterialTheme.colorScheme.secondary)
+                    Icon(Icons.Rounded.Straighten, null, tint = Tokens.c.kAccentDark)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Swipe distance", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -585,7 +488,7 @@ internal fun SwipeActionsSettings(
                             selected = s.distancePct == pct,
                             onClick = { onDistance(pct) },
                             label = { Text(label) },
-                            shape = MaterialTheme.shapes.extraLarge
+                            shape = PillShape
                         )
                     }
                 }
@@ -599,7 +502,7 @@ internal fun SwipeActionsSettings(
 internal fun SeekStepRow(selected: Int, onSelect: (Int) -> Unit) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.FastForward, null, tint = MaterialTheme.colorScheme.secondary)
+            Icon(Icons.Rounded.FastForward, null, tint = Tokens.c.kAccentDark)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Seek step", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -616,7 +519,7 @@ internal fun SeekStepRow(selected: Int, onSelect: (Int) -> Unit) {
                     selected = selected == sec,
                     onClick = { onSelect(sec) },
                     label = { Text("$sec s") },
-                    shape = MaterialTheme.shapes.extraLarge
+                    shape = PillShape
                 )
             }
         }
@@ -630,7 +533,7 @@ private val QUALITY_OPTIONS = listOf(0, 1080, 720, 480, 360)
 internal fun QualityRow(icon: ImageVector, title: String, selected: Int, onSelect: (Int) -> Unit) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.secondary)
+            Icon(icon, null, tint = Tokens.c.kAccentDark)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -647,7 +550,7 @@ internal fun QualityRow(icon: ImageVector, title: String, selected: Int, onSelec
                     selected = selected == q,
                     onClick = { onSelect(q) },
                     label = { Text(if (q == 0) "Auto" else "${q}p") },
-                    shape = MaterialTheme.shapes.extraLarge
+                    shape = PillShape
                 )
             }
         }
@@ -678,7 +581,7 @@ internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = Tokens.c.kAccentDark,
         modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 4.dp)
     )
 }

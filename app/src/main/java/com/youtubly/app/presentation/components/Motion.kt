@@ -135,10 +135,10 @@ fun SwipeVideoActions(
             val toRight = dir == SwipeToDismissBoxValue.StartToEnd
             val bg = when {
                 dir == SwipeToDismissBoxValue.Settled -> androidx.compose.ui.graphics.Color.Transparent
-                toRight -> MaterialTheme.colorScheme.secondaryContainer
+                toRight -> MaterialTheme.colorScheme.primaryContainer
                 else -> MaterialTheme.colorScheme.errorContainer
             }
-            val fg = if (toRight) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+            val fg = if (toRight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
             Box(
                 Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp).clip(MaterialTheme.shapes.large).background(bg).padding(horizontal = 24.dp),
                 contentAlignment = if (toRight) Alignment.CenterStart else Alignment.CenterEnd

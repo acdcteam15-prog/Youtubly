@@ -16,6 +16,7 @@ sealed class Screen(val route: String) {
     data object Subscriptions : Screen("subscriptions")
     data object AudioLibrary : Screen("audio")
     data object Settings : Screen("settings")
+    data object Appearance : Screen("settings/appearance")
     data object MusicRemover : Screen("settings/music")
     data object MusicExcluded : Screen("settings/music/excluded")
     data object BlurSettings : Screen("settings/blur")

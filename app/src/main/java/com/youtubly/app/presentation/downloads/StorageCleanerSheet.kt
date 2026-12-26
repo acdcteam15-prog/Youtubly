@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.youtubly.app.domain.download.CleanerGroup
 import com.youtubly.app.domain.download.sizeBytes
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.checkboxColors
 
 /**
  * Storage cleaner: suggestions (duplicates, watched, old and never watched, biggest files) with
@@ -64,7 +66,7 @@ fun StorageCleanerSheet(groups: List<CleanerGroup>, onDelete: (Set<String>) -> U
                 groups.forEach { g ->
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("${g.title} · ${formatBytes(g.bytes)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text("${g.title} · ${formatBytes(g.bytes)}", style = MaterialTheme.typography.titleSmall, color = Tokens.c.kAccentDark)
                             Text(g.hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         val ids = g.items.map { it.id }.toSet()
@@ -77,7 +79,7 @@ fun StorageCleanerSheet(groups: List<CleanerGroup>, onDelete: (Set<String>) -> U
                                 .padding(horizontal = 12.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(checked = item.id in live, onCheckedChange = { selected = if (it) live + item.id else live - item.id })
+                            Checkbox(checked = item.id in live, onCheckedChange = { selected = if (it) live + item.id else live - item.id }, colors = checkboxColors())
                             Column(Modifier.weight(1f)) {
                                 Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                                 Text(

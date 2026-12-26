@@ -64,7 +64,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -79,7 +78,10 @@ import com.youtubly.app.presentation.components.ErrorView
 import com.youtubly.app.presentation.components.SkeletonFeed
 import com.youtubly.app.presentation.components.VideoCard
 import com.youtubly.app.presentation.components.bounceClick
-import com.youtubly.app.presentation.theme.BrandGradientH
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.BrandGradient
+import com.youtubly.app.presentation.theme.cardFill
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -103,7 +105,7 @@ fun SearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
 
     val borderColor by animateColorAsState(
-        if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+        if (focused) Tokens.c.kAccent else Tokens.c.kDivider,
         tween(300), label = "border"
     )
 
@@ -148,7 +150,7 @@ fun SearchScreen(
                 .fillMaxWidth()
                 .height(56.dp)
                 .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .cardFill(Tokens.c.kCardBg)
                 .border(1.5.dp, borderColor, RoundedCornerShape(28.dp))
                 .padding(start = 18.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -158,7 +160,7 @@ fun SearchScreen(
                 onValueChange = { query = it; viewModel.onQueryChange(it) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(Tokens.c.kAccentDark),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }, onGo = { submit() }),
                 modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
@@ -179,10 +181,10 @@ fun SearchScreen(
                 Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(BrandGradientH)
+                    .background(BrandGradient)
                     .clickable { submit() },
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Rounded.Search, "Search", tint = Color.White) }
+            ) { Icon(Icons.Rounded.Search, "Search", tint = Tokens.c.kOnBrand) }
         }
 
         // ---- Live suggestions ----
@@ -192,14 +194,14 @@ fun SearchScreen(
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .cardFill(Tokens.c.kCardBg)
             ) {
                 if (liveRows.isNotEmpty()) {
                     item(key = "lib_h") {
                         Text(
                             "In your library",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Tokens.c.kAccentDark,
                             modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp)
                         )
                     }
@@ -257,7 +259,7 @@ fun SearchScreen(
                                     Text(
                                         "Clear",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = Tokens.c.kAccentDark,
                                         modifier = Modifier.bounceClick { viewModel.clearHistory() }
                                     )
                                 }
@@ -353,7 +355,7 @@ private fun RecentSearchRow(text: String, onClick: () -> Unit, onFill: () -> Uni
         }
     ) {
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).clickable(onClick = onClick)
+            Modifier.fillMaxWidth().background(Tokens.c.kBackground).clickable(onClick = onClick)
                 .padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -441,7 +443,7 @@ private fun SearchFilterBar(f: SearchFilters, onChange: (SearchFilters) -> Unit)
                 onClick = { onChange(SearchFilters()) },
                 label = { Text("Reset") },
                 leadingIcon = { Icon(androidx.compose.material.icons.Icons.Rounded.Close, null, Modifier.size(16.dp)) },
-                shape = MaterialTheme.shapes.extraLarge
+                shape = PillShape
             )
         }
         item { FilterMenuChip(f.type.label, f.type != TypeFilter.ALL, TypeFilter.entries.map { it.label }) { onChange(f.copy(type = TypeFilter.entries[it])) } }
@@ -459,11 +461,11 @@ private fun FilterMenuChip(label: String, selected: Boolean, options: List<Strin
             onClick = { open = true },
             label = { Text(label) },
             trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) },
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = PillShape,
             colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                selectedTrailingIconColor = Color.White
+                selectedContainerColor = Tokens.c.kAccent,
+                selectedLabelColor = Tokens.c.kTextOnAccent,
+                selectedTrailingIconColor = Tokens.c.kTextOnAccent
             )
         )
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

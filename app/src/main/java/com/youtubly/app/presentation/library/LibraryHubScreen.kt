@@ -41,7 +41,7 @@ fun LibraryHubScreen(
     onOpenYoutubePlaylist: (String) -> Unit
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = LibraryHubState.page == LibraryHubState.PLAYLISTS,
                 onClick = { LibraryHubState.page = LibraryHubState.PLAYLISTS },

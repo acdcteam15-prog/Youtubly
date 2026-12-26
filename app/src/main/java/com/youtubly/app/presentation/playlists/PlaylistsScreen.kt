@@ -62,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +75,10 @@ import com.youtubly.app.presentation.components.SkeletonFeed
 import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.shimmer
 import com.youtubly.app.presentation.components.thumbnailFor
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.checkboxColors
 
 /** You → Playlists: grid of local playlists with cover and count; create, export, import. */
 @Composable
@@ -109,7 +112,7 @@ fun PlaylistsScreen(
         uri?.let(viewModel::import)
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(if (embedded) Modifier else Modifier.statusBarsPadding())) {
+    Column(if (embedded) Modifier.fillMaxSize() else Modifier.fillMaxSize().pageBackground().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             else Spacer(Modifier.width(16.dp))
@@ -182,7 +185,7 @@ fun PlaylistsScreen(
                                 Modifier.fillMaxWidth().clickable { shelfOpen = !shelfOpen }.padding(top = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.TaskAlt, null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Rounded.TaskAlt, null, tint = Tokens.c.kAccentDark)
                                 Spacer(Modifier.size(8.dp))
                                 Text("Finished (${finished.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 if (shelfOpen) TextButton(onClick = { clearingShelf = true }) { Text("Clear") }
@@ -281,7 +284,7 @@ private fun PlaylistTile(
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .cardFill(Tokens.c.kCardBg)
                 .then(if (p.coverUrl != null) Modifier.shimmer() else Modifier),
             contentAlignment = Alignment.Center
         ) {
@@ -292,26 +295,26 @@ private fun PlaylistTile(
             }
             if (p.isFinished) {
                 // Dim finished playlists and mark them with a check.
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.CheckCircle, "Finished", tint = Color.White, modifier = Modifier.size(40.dp))
+                Box(Modifier.fillMaxSize().background(Tokens.c.kScrim.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.CheckCircle, "Finished", tint = Tokens.c.kTextOnDark, modifier = Modifier.size(40.dp))
                 }
             }
             // Count strip on the right, like YouTube's playlist covers.
             Row(
                 Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(MaterialTheme.shapes.small)
-                    .background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                    .background(Tokens.c.kScrimLo).padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.PlaylistPlay, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.PlaylistPlay, null, tint = Tokens.c.kTextOnDark, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.size(4.dp))
-                Text("${if (p.isFinished) p.finishedCount else p.videoCount}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                Text("${if (p.isFinished) p.finishedCount else p.videoCount}", color = Tokens.c.kTextOnDark, style = MaterialTheme.typography.labelSmall)
             }
             // ⋮ — the same actions as a long-press (open, rename, remove-finished option, delete).
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                 IconButton(
                     onClick = { menu = true },
-                    modifier = Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.45f))
-                ) { Icon(Icons.Rounded.MoreVert, "Playlist options", tint = Color.White, modifier = Modifier.size(18.dp)) }
+                    modifier = Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.45f))
+                ) { Icon(Icons.Rounded.MoreVert, "Playlist options", tint = Tokens.c.kTextOnDark, modifier = Modifier.size(18.dp)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Open") }, onClick = { menu = false; onClick() })
                     DropdownMenuItem(
@@ -328,7 +331,7 @@ private fun PlaylistTile(
                     } else {
                         DropdownMenuItem(
                             text = { Text("Remove videos as I finish them") },
-                            leadingIcon = { Checkbox(checked = p.autoRemoveFinished, onCheckedChange = null) },
+                            leadingIcon = { Checkbox(checked = p.autoRemoveFinished, onCheckedChange = null, colors = checkboxColors()) },
                             onClick = { menu = false; onToggleAutoRemove() }
                         )
                         if (p.finishedCount > 0) {

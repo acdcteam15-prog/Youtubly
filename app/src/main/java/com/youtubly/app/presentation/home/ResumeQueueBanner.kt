@@ -44,17 +44,17 @@ fun ResumeQueueBanner(onResume: (url: String, startMs: Long) -> Unit, vm: Resume
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .background(MaterialTheme.colorScheme.primaryContainer)
                 .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.PlaylistPlay, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Icon(Icons.Rounded.PlaylistPlay, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Continue \"${saved.title}\"", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${saved.index + 1} of ${saved.items.size} · ${saved.current?.title.orEmpty()}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             TextButton({ vm.resume()?.let { (url, ms) -> onResume(url, ms) } }) { Text("Resume") }

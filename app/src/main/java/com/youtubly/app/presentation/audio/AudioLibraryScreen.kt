@@ -62,6 +62,11 @@ import com.youtubly.app.presentation.components.formatDuration
 import com.youtubly.app.presentation.components.popOnChange
 import com.youtubly.app.presentation.components.shimmer
 import com.youtubly.app.presentation.components.staggeredEntrance
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
 
 /**
  * Music-player view of downloads: play all / shuffle, a track list, and a now-playing bar.
@@ -80,15 +85,15 @@ fun AudioLibraryScreen(onBack: () -> Unit, viewModel: AudioLibraryViewModel = hi
     var showSound by remember { mutableStateOf(false) }
     if (showSound) SoundSheet(viewModel.playerController, onDismiss = { showSound = false })
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderRow(Modifier.padding(4.dp)) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                Text("Audio library", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Text("Audio library", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             }
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AudioSource.entries.forEach { s ->
-                    FilterChip(selected = source == s, onClick = { viewModel.setSource(s) }, label = { Text(s.label) }, shape = MaterialTheme.shapes.extraLarge)
+                    FilterChip(selected = source == s, onClick = { viewModel.setSource(s) }, label = { Text(s.label) }, shape = PillShape)
                 }
             }
             val list = tracks
@@ -131,8 +136,8 @@ fun AudioLibraryScreen(onBack: () -> Unit, viewModel: AudioLibraryViewModel = hi
                                 Box(Modifier.size(52.dp).clip(MaterialTheme.shapes.medium).shimmer(), contentAlignment = Alignment.Center) {
                                     BlurredAsyncImage(t.thumbnailUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     if (playingThis) {
-                                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Rounded.GraphicEq, "Now playing", tint = androidx.compose.ui.graphics.Color.White)
+                                        Box(Modifier.fillMaxSize().background(Tokens.c.kScrim.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Rounded.GraphicEq, "Now playing", tint = Tokens.c.kTextOnDark)
                                         }
                                     }
                                 }
@@ -155,7 +160,7 @@ fun AudioLibraryScreen(onBack: () -> Unit, viewModel: AudioLibraryViewModel = hi
                                         androidx.compose.material3.LinearProgressIndicator(
                                             progress = { t.resumeFraction },
                                             modifier = Modifier.fillMaxWidth().height(3.dp).clip(androidx.compose.foundation.shape.CircleShape),
-                                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                            trackColor = Tokens.c.kProgressTrack
                                         )
                                     }
                                 }
@@ -179,7 +184,7 @@ fun AudioLibraryScreen(onBack: () -> Unit, viewModel: AudioLibraryViewModel = hi
                     .navigationBarsPadding()
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.extraLarge)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .cardFill(Tokens.c.kCardBg)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -194,11 +199,11 @@ fun AudioLibraryScreen(onBack: () -> Unit, viewModel: AudioLibraryViewModel = hi
                     }
                     IconButton(onClick = { showSound = true }) {
                         Icon(Icons.Rounded.Tune, "Sound: equalizer and volume boost",
-                            tint = if (eqPreset != com.youtubly.app.domain.audio.EqPreset.OFF || boostDb > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            tint = if (eqPreset != com.youtubly.app.domain.audio.EqPreset.OFF || boostDb > 0) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = viewModel::toggleShuffle) {
                         Icon(Icons.Rounded.Shuffle, if (progress.shuffle) "Shuffle on" else "Shuffle off",
-                            tint = if (progress.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            tint = if (progress.shuffle) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 var scrub by remember { mutableStateOf<Float?>(null) }
@@ -236,14 +241,14 @@ private fun SoundSheet(controller: com.youtubly.app.playback.PlayerController, o
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 28.dp).navigationBarsPadding()) {
             Text("Sound", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
-            Text("Equalizer", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text("Equalizer", style = MaterialTheme.typography.titleSmall, color = Tokens.c.kAccentDark)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.youtubly.app.domain.audio.EqPreset.entries.forEach { p ->
                     FilterChip(selected = eq == p, onClick = { controller.setEqPreset(p) }, label = { Text(p.label) })
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Volume boost", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text("Volume boost", style = MaterialTheme.typography.titleSmall, color = Tokens.c.kAccentDark)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.youtubly.app.playback.VolumeBoost.LEVELS_DB.forEach { db ->
                     FilterChip(selected = boost == db, onClick = { controller.setBoostDb(db) }, label = { Text(if (db == 0) "Off" else "+$db dB") })

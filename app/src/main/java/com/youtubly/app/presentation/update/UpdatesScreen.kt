@@ -47,6 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.youtubly.app.update.ReleaseInfo
 import com.youtubly.app.update.UpdateParser
 import com.youtubly.app.update.UpdateState
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.switchColors
 
 /** Settings → App updates: check GitHub for a newer build, read what's new, download and install it. */
 @Composable
@@ -74,15 +77,15 @@ fun UpdatesScreen(onBack: () -> Unit, vm: UpdatesViewModel = hiltViewModel()) {
     fun install(info: ReleaseInfo) { if (vm.canInstall()) vm.download(info) else askAllow = true }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        HeaderRow(Modifier.padding(4.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text("App updates", style = MaterialTheme.typography.titleLarge)
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+            Surface(color = Tokens.c.kCardBg, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Youtubly ${vm.currentVersion}", style = MaterialTheme.typography.titleMedium)
                     Text("Build ${vm.currentBuild}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,7 +141,7 @@ fun UpdatesScreen(onBack: () -> Unit, vm: UpdatesViewModel = hiltViewModel()) {
                     Text("Check automatically", style = MaterialTheme.typography.bodyLarge)
                     Text("Looks every six hours and tells you when a new build is out.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = auto, onCheckedChange = vm::setAuto, modifier = Modifier.padding(start = 12.dp))
+                Switch(checked = auto, onCheckedChange = vm::setAuto, modifier = Modifier.padding(start = 12.dp), colors = switchColors())
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +149,7 @@ fun UpdatesScreen(onBack: () -> Unit, vm: UpdatesViewModel = hiltViewModel()) {
                     Text("Download updates on Wi-Fi", style = MaterialTheme.typography.bodyLarge)
                     Text("The new build is fetched in the background, so installing it is one tap.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = autoDownload, onCheckedChange = vm::setAutoDownload, modifier = Modifier.padding(start = 12.dp))
+                Switch(checked = autoDownload, onCheckedChange = vm::setAutoDownload, modifier = Modifier.padding(start = 12.dp), colors = switchColors())
             }
 
             TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Hide advanced" else "Advanced") }
@@ -183,7 +186,7 @@ private fun EngineCard(vm: UpdatesViewModel) {
     val engine by vm.engine.collectAsStateWithLifecycle()
     val busy by vm.engineBusy.collectAsStateWithLifecycle()
     val note by vm.engineNote.collectAsStateWithLifecycle()
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Tokens.c.kCardBg, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Playback engine", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -199,7 +202,7 @@ private fun EngineCard(vm: UpdatesViewModel) {
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium
             )
-            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tokens.c.kAccentDark) }
             OutlinedButton(onClick = vm::updateEngine, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 if (busy) CircularProgressIndicator(Modifier.padding(end = 10.dp).height(16.dp).width(16.dp), strokeWidth = 2.dp)
                 Text(if (busy) "Updating…" else "Update engine now")

@@ -1,83 +1,98 @@
 package com.youtubly.app.presentation.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
-
-// Brand
-val Ember = Color(0xFFFF2E4D)
-val Violet = Color(0xFF7C4DFF)
-val Cyan = Color(0xFF22D3EE)
-val Amber = Color(0xFFFFB547)
-
-// Dark surfaces (layered, slightly cool)
-val Ink0 = Color(0xFF07070B)
-val Ink1 = Color(0xFF0E0E15)
-val Ink2 = Color(0xFF16161F)
-val Ink3 = Color(0xFF20202C)
-val Ink4 = Color(0xFF2B2B3A)
-val Mist = Color(0xFFEDEDF5)
-val MistDim = Color(0xFFB3B3C7)
-
-// Light surfaces
-val Paper0 = Color(0xFFFAFAFD)
-val Paper1 = Color(0xFFF1F1F7)
-val Paper2 = Color(0xFFE6E6EF)
-val InkText = Color(0xFF12121A)
-val InkTextDim = Color(0xFF5C5C70)
-
-/** A darker shade of [c], used as the second stop of the brand gradients. */
-fun accentDeep(c: Color): Color = lerp(c, Color.Black, 0.45f)
+import androidx.compose.ui.graphics.toArgb
+import com.youtubly.app.look.ActiveLook
+import com.youtubly.app.look.Corners
+import com.youtubly.app.look.GradientMath
+import com.youtubly.app.look.Pattern
+import com.youtubly.app.look.ThemeCatalog
+import com.youtubly.app.look.ThemeColors
 
 /**
- * Brand gradients follow the current accent (or wallpaper colour with Material You):
- * primary → a darker shade of primary. Composable getters so existing call sites
- * (`.background(BrandGradient)`) keep compiling and recolour on accent change.
+ * The colours of the theme on screen, for Compose. The values live in look/ThemeTable.kt; screens read them here:
+ * `Tokens.c.kAccentDark`. There are no other colours in the app.
  */
+@Immutable
+class KColors(
+    val kPrimary: Color, val kPrimaryDark: Color, val kPrimaryLight: Color,
+    val kBrand: Color, val kOnBrand: Color,
+    val kAccent: Color, val kTextOnAccent: Color, val kAccentDark: Color, val kSuccess: Color,
+    val kBackground: Color, val kSurface: Color, val kCardBg: Color, val kSurfaceVariant: Color, val kSkeleton: Color,
+    val kTextPrimary: Color, val kTextSecondary: Color, val kTextOnDark: Color,
+    val kProgressTrack: Color, val kDivider: Color,
+    val kOnPrimary: Color, val kOnPrimarySoft: Color, val kOnPrimaryFaint: Color,
+    val kHeroStart: Color, val kHeroEnd: Color,
+    val kScrim: Color, val kScrimHi: Color, val kScrimMid: Color, val kScrimLo: Color, val kScrimHud: Color, val kScrimSheet: Color, val kScrimClear: Color,
+    /** Errors and "delete": Booky's own red accent (it has no separate error colour). */
+    val error: Color, val onError: Color
+)
+
+fun ThemeColors.toCompose(night: Boolean) = KColors(
+    Color(kPrimary), Color(kPrimaryDark), Color(kPrimaryLight), Color(kBrand), Color(kOnBrand),
+    Color(kAccent), Color(kTextOnAccent), Color(kAccentDark), Color(kSuccess),
+    Color(kBackground), Color(kSurface), Color(kCardBg), Color(kSurfaceVariant), Color(kSkeleton),
+    Color(kTextPrimary), Color(kTextSecondary), Color(kTextOnDark), Color(kProgressTrack), Color(kDivider),
+    Color(kOnPrimary), Color(kOnPrimarySoft), Color(kOnPrimaryFaint), Color(kHeroStart), Color(kHeroEnd),
+    Color(kScrim), Color(kScrimHi), Color(kScrimMid), Color(kScrimLo), Color(kScrimHud), Color(kScrimSheet), Color(kScrimClear),
+    Color(ThemeCatalog.error(night)), Color(ThemeCatalog.onError(night))
+)
+
+/** Part of the way from [a] to [b], for the cross-fade when the theme changes. */
+internal fun blend(a: KColors, b: KColors, t: Float): KColors {
+    fun m(x: Color, y: Color) = lerp(x, y, t)
+    return KColors(
+        m(a.kPrimary, b.kPrimary), m(a.kPrimaryDark, b.kPrimaryDark), m(a.kPrimaryLight, b.kPrimaryLight), m(a.kBrand, b.kBrand), m(a.kOnBrand, b.kOnBrand),
+        m(a.kAccent, b.kAccent), m(a.kTextOnAccent, b.kTextOnAccent), m(a.kAccentDark, b.kAccentDark), m(a.kSuccess, b.kSuccess),
+        m(a.kBackground, b.kBackground), m(a.kSurface, b.kSurface), m(a.kCardBg, b.kCardBg), m(a.kSurfaceVariant, b.kSurfaceVariant), m(a.kSkeleton, b.kSkeleton),
+        m(a.kTextPrimary, b.kTextPrimary), m(a.kTextSecondary, b.kTextSecondary), m(a.kTextOnDark, b.kTextOnDark), m(a.kProgressTrack, b.kProgressTrack), m(a.kDivider, b.kDivider),
+        m(a.kOnPrimary, b.kOnPrimary), m(a.kOnPrimarySoft, b.kOnPrimarySoft), m(a.kOnPrimaryFaint, b.kOnPrimaryFaint), m(a.kHeroStart, b.kHeroStart), m(a.kHeroEnd, b.kHeroEnd),
+        m(a.kScrim, b.kScrim), m(a.kScrimHi, b.kScrimHi), m(a.kScrimMid, b.kScrimMid), m(a.kScrimLo, b.kScrimLo), m(a.kScrimHud, b.kScrimHud), m(a.kScrimSheet, b.kScrimSheet), m(a.kScrimClear, b.kScrimClear),
+        m(a.error, b.error), m(a.onError, b.onError)
+    )
+}
+
+/** The active look plus whether it is shown in dark. */
+@Immutable
+data class ShownLook(val look: ActiveLook, val night: Boolean) {
+    val colors: ThemeColors get() = look.colors(night)
+}
+
+private val firstLook = ShownLook(ActiveLook(ThemeCatalog.DEFAULT, "", Pattern.NONE, Corners.SOFT, false, null), false)
+
+val LocalLook = staticCompositionLocalOf { firstLook }
+val LocalKColors = staticCompositionLocalOf { firstLook.colors.toCompose(false) }
+
+object Tokens {
+    /** The colours on screen now. */
+    val c: KColors @Composable @ReadOnlyComposable get() = LocalKColors.current
+    val look: ShownLook @Composable @ReadOnlyComposable get() = LocalLook.current
+}
+
+/** The bars around a playing video. Not a theme colour on purpose: a tinted frame would change how the picture looks. */
+val VideoFrame = Color.Black
+
+/** The fill of main buttons and brand-coloured items: flat kBrand, or its gradient when gradients are switched on. */
 val BrandGradient: Brush
     @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.primary.let { Brush.linearGradient(listOf(it, accentDeep(it))) }
+    get() = filled(Tokens.c.kBrand)
 
-val BrandGradientH: Brush
+/** The fill of selected items: flat kAccent, or its gradient. */
+val AccentFill: Brush
     @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.primary.let { Brush.horizontalGradient(listOf(it, accentDeep(it))) }
+    get() = filled(Tokens.c.kAccent)
 
-/**
- * Colour choices for the Appearance setting; index 0 (Ember) is the brand default.
- * The first six are single accents (secondary/tertiary keep the app defaults). The rest are
- * full palettes that also set secondary and tertiary. The saved setting is an index, so new
- * entries are only ever appended — never reorder this list.
- */
-data class Accent(
-    val name: String,
-    val color: Color,
-    val secondary: Color? = null,
-    val tertiary: Color? = null
-)
-
-val Accents = listOf(
-    Accent("Ember", Ember),
-    Accent("Violet", Violet),
-    Accent("Cyan", Cyan),
-    Accent("Amber", Amber),
-    Accent("Green", Color(0xFF22C55E)),
-    Accent("Blue", Color(0xFF3B82F6)),
-    // ---- palettes ----
-    Accent("Sunset", Color(0xFFFF6B35), secondary = Color(0xFFF72585), tertiary = Color(0xFFFFB547)),
-    Accent("Ocean", Color(0xFF0EA5E9), secondary = Color(0xFF6366F1), tertiary = Color(0xFF2DD4BF)),
-    Accent("Forest", Color(0xFF16A34A), secondary = Color(0xFF84CC16), tertiary = Color(0xFF0D9488)),
-    Accent("Rose", Color(0xFFF43F5E), secondary = Color(0xFFEC4899), tertiary = Color(0xFFFDA4AF)),
-    Accent("Lavender", Color(0xFFA78BFA), secondary = Color(0xFFE879F9), tertiary = Color(0xFF7DD3FC)),
-    Accent("Mono", Color(0xFFA1A1AA), secondary = Color(0xFF71717A), tertiary = Color(0xFFD4D4D8))
-)
-
-// Black (AMOLED) theme: true black for backgrounds and surfaces, with just enough lift on
-// containers that cards and sheets are still distinguishable.
-val Black0 = Color(0xFF000000)
-val Black1 = Color(0xFF0B0B0D)
-val Black2 = Color(0xFF141417)
-val Black3 = Color(0xFF1E1E22)
-
+@Composable @ReadOnlyComposable
+private fun filled(flat: Color): Brush {
+    val s = Tokens.look
+    if (!s.look.gradients) return SolidColor(flat)
+    val argb = flat.toArgb()
+    return Brush.linearGradient(GradientMath.button(s.look.theme, s.colors, argb).map { Color(it) })
+}

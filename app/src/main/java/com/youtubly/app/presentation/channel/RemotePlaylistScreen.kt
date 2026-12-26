@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -76,6 +75,10 @@ import com.youtubly.app.presentation.components.adaptiveItems
 import com.youtubly.app.presentation.components.formatCount
 import com.youtubly.app.presentation.components.miniBarClearance
 import com.youtubly.app.presentation.components.rememberFeedColumns
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
 
 /**
  * A YouTube playlist: header with progress, Continue / Play all / Shuffle, Save to library, Download all,
@@ -97,7 +100,7 @@ fun RemotePlaylistScreen(
     val playerCovering = com.youtubly.app.presentation.components.LocalPlayerCovering.current
     androidx.activity.compose.BackHandler(enabled = ui.searchOpen && !playerCovering()) { viewModel.closeSearch() }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         val p = ui.playlist
         when {
             ui.loading -> Column(Modifier.statusBarsPadding().padding(top = 56.dp)) { SkeletonFeed() }
@@ -113,14 +116,14 @@ fun RemotePlaylistScreen(
         }
         IconButton(
             onClick = onBack,
-            modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+            modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.35f))
+        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Tokens.c.kTextOnDark) }
         if (ui.playlist != null) {
             IconButton(
                 onClick = { if (ui.searchOpen) viewModel.closeSearch() else viewModel.openSearch() },
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp).clip(CircleShape).background(Tokens.c.kScrim.copy(alpha = 0.35f))
             ) {
-                Icon(if (ui.searchOpen) Icons.Rounded.Close else Icons.Rounded.Search, if (ui.searchOpen) "Close search" else "Search this playlist", tint = Color.White)
+                Icon(if (ui.searchOpen) Icons.Rounded.Close else Icons.Rounded.Search, if (ui.searchOpen) "Close search" else "Search this playlist", tint = Tokens.c.kTextOnDark)
             }
         }
     }
@@ -171,14 +174,14 @@ private fun PlaylistContent(
                         onValueChange = viewModel::setQuery,
                         singleLine = true,
                         placeholder = { Text("Search ${playlist.title}", maxLines = 1) },
-                        shape = MaterialTheme.shapes.extraLarge,
+                        shape = PillShape,
                         trailingIcon = { if (ui.next != null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).focusRequester(focus)
                     )
                 }
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .cardFill(Tokens.c.kCardBg),
                     contentAlignment = Alignment.Center
                 ) {
                     if (playlist.thumbnailUrl != null) {
@@ -200,7 +203,7 @@ private fun PlaylistContent(
                     Text(
                         owner,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = Tokens.c.kAccentDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.then(
@@ -222,7 +225,7 @@ private fun PlaylistContent(
                         LinearProgressIndicator(
                             progress = { (watched.toFloat() / total).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            trackColor = Tokens.c.kProgressTrack
                         )
                     }
                 }
@@ -355,7 +358,7 @@ private fun PlaylistContent(
 private fun DownloadStatusRow(p: PlaylistDownloader.Progress, onCancel: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp)
+            .cardFill(Tokens.c.kCardBg).padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -370,7 +373,7 @@ private fun DownloadStatusRow(p: PlaylistDownloader.Progress, onCancel: () -> Un
         LinearProgressIndicator(
             progress = { if (p.total == 0) 0f else p.handled.toFloat() / p.total },
             modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            trackColor = Tokens.c.kProgressTrack
         )
     }
 }

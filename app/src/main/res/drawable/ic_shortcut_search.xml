@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen shortcut icon: a white glyph on the brand-red circle. -->
+<!-- Home-screen shortcut icon: a white glyph on a circle in the main button colour. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="#FFE11D48" />
+            <solid android:color="@color/look_shortcut" />
             <size android:width="48dp" android:height="48dp" />
         </shape>
     </item>

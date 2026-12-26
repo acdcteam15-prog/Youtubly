@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make_theme_icons.py: do not edit -->
+<resources>
+    <style name="Theme.Youtubly.Starting.Booky">
+        <item name="windowSplashScreenBackground">@color/splash_booky</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_booky</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Classic">
+        <item name="windowSplashScreenBackground">@color/splash_classic</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_classic</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Paper">
+        <item name="windowSplashScreenBackground">@color/splash_paper</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_paper</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Sky">
+        <item name="windowSplashScreenBackground">@color/splash_sky</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_sky</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Mint">
+        <item name="windowSplashScreenBackground">@color/splash_mint</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mint</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Ocean">
+        <item name="windowSplashScreenBackground">@color/splash_ocean</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_ocean</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Forest">
+        <item name="windowSplashScreenBackground">@color/splash_forest</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_forest</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Rose">
+        <item name="windowSplashScreenBackground">@color/splash_rose</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_rose</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Graphite">
+        <item name="windowSplashScreenBackground">@color/splash_graphite</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_graphite</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Black">
+        <item name="windowSplashScreenBackground">@color/splash_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_black</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Emerald">
+        <item name="windowSplashScreenBackground">@color/splash_emerald</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_emerald</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Midnight">
+        <item name="windowSplashScreenBackground">@color/splash_midnight</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_midnight</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Lavender">
+        <item name="windowSplashScreenBackground">@color/splash_lavender</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lavender</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Sunset">
+        <item name="windowSplashScreenBackground">@color/splash_sunset</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_sunset</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Coffee">
+        <item name="windowSplashScreenBackground">@color/splash_coffee</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_coffee</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Olive">
+        <item name="windowSplashScreenBackground">@color/splash_olive</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_olive</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Cherry">
+        <item name="windowSplashScreenBackground">@color/splash_cherry</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_cherry</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Arctic">
+        <item name="windowSplashScreenBackground">@color/splash_arctic</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_arctic</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Turquoise">
+        <item name="windowSplashScreenBackground">@color/splash_turquoise</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_turquoise</item>
+    </style>
+    <style name="Theme.Youtubly.Starting.Coral">
+        <item name="windowSplashScreenBackground">@color/splash_coral</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_coral</item>
+    </style>
+</resources>

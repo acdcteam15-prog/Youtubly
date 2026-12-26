@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.youtubly.app.domain.playback.Transcript
 import kotlinx.coroutines.delay
+import com.youtubly.app.presentation.theme.Tokens
 
 private enum class StudyTab(val label: String) { CHAPTERS("Chapters"), TRANSCRIPT("Transcript"), NOTES("Notes") }
 
@@ -92,12 +93,12 @@ private fun ChaptersTab(s: PlayerUiState.Success, positionMs: Long, viewModel: P
                 Modifier.fillMaxWidth().clickable { viewModel.seekToMs(ch.startSeconds * 1000L) }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(Transcript.stamp(ch.startSeconds * 1000L), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(64.dp))
+                Text(Transcript.stamp(ch.startSeconds * 1000L), style = MaterialTheme.typography.labelLarge, color = Tokens.c.kAccentDark, modifier = Modifier.width(64.dp))
                 Text(
                     ch.title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (i == currentIdx) FontWeight.Bold else FontWeight.Normal,
-                    color = if (i == currentIdx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    color = if (i == currentIdx) Tokens.c.kAccentDark else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -146,7 +147,7 @@ private fun TranscriptTab(s: PlayerUiState.Success, positionMs: Long, viewModel:
                             Modifier.fillMaxWidth().clickable { viewModel.seekToMs(cue.startMs) }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Text(Transcript.stamp(cue.startMs), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(56.dp))
+                            Text(Transcript.stamp(cue.startMs), style = MaterialTheme.typography.labelMedium, color = Tokens.c.kAccentDark, modifier = Modifier.width(56.dp))
                             Text(
                                 cue.text,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -179,7 +180,7 @@ private fun NotesTab(positionMs: Long, viewModel: PlayerViewModel) {
         else LazyColumn {
             items(notes, key = { it.id }) { n ->
                 Row(Modifier.fillMaxWidth().clickable { viewModel.seekToMs(n.positionMs) }.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-                    Text(Transcript.stamp(n.positionMs), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(64.dp))
+                    Text(Transcript.stamp(n.positionMs), style = MaterialTheme.typography.labelLarge, color = Tokens.c.kAccentDark, modifier = Modifier.width(64.dp))
                     Text(n.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), overflow = TextOverflow.Ellipsis)
                     IconButton(onClick = { viewModel.deleteNote(n.id) }) { Icon(Icons.Rounded.Delete, "Delete note") }
                 }

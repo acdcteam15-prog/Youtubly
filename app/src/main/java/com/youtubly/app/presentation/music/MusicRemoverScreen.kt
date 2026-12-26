@@ -31,6 +31,13 @@ import com.youtubly.app.presentation.blur.SectionCard
 import com.youtubly.app.presentation.components.bounceClick
 import com.youtubly.app.presentation.components.staggeredEntrance
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.Color
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.cardFill
+import com.youtubly.app.presentation.theme.heroFill
+import com.youtubly.app.presentation.theme.headerBarColors
+import com.youtubly.app.presentation.theme.switchColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,8 +53,10 @@ fun MusicRemoverScreen(onBack: () -> Unit, onOpenWhitelist: () -> Unit, vm: Musi
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
+        modifier = Modifier.pageBackground(), containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = headerBarColors(),
                 title = { Text("Music remover") },
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 scrollBehavior = scroll,
@@ -141,10 +150,9 @@ fun MusicRemoverScreen(onBack: () -> Unit, onOpenWhitelist: () -> Unit, vm: Musi
 
 @Composable
 private fun MasterCard(enabled: Boolean, status: LiveStatus, onChange: (Boolean) -> Unit, modifier: Modifier) {
-    val bg by animateColorAsState(if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, tween(400), label = "musicBg")
-    val fg by animateColorAsState(if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface, tween(400), label = "musicFg")
+    val fg by animateColorAsState(if (enabled) Tokens.c.kOnPrimary else Tokens.c.kTextPrimary, tween(400), label = "musicFg")
     Row(
-        modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(bg)
+        modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).then(if (enabled) Modifier.heroFill() else Modifier.cardFill(Tokens.c.kCardBg))
             .bounceClick(scaleDown = 0.98f) { onChange(!enabled) }.padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -153,7 +161,7 @@ private fun MasterCard(enabled: Boolean, status: LiveStatus, onChange: (Boolean)
             Text("Remove music", style = MaterialTheme.typography.titleLarge, color = fg)
             Text(statusText(enabled, status), style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.8f))
         }
-        Switch(enabled, onChange)
+        Switch(enabled, onChange, colors = switchColors())
     }
 }
 
@@ -179,8 +187,8 @@ private fun ModelRow(title: String, sub: String, selected: Boolean, bench: Bench
             testing -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             bench != null -> {
                 val (color, label) = when (bench.verdict) {
-                    Benchmark.Verdict.GOOD -> MaterialTheme.colorScheme.primary to "Good"
-                    Benchmark.Verdict.TIGHT -> MaterialTheme.colorScheme.tertiary to "Tight"
+                    Benchmark.Verdict.GOOD -> Tokens.c.kSuccess to "Good"
+                    Benchmark.Verdict.TIGHT -> Tokens.c.kAccentDark to "Tight"
                     Benchmark.Verdict.TOO_SLOW -> MaterialTheme.colorScheme.error to "Too slow"
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -199,8 +207,9 @@ fun MusicWhitelistScreen(onBack: () -> Unit, vm: MusicWhitelistViewModel = hiltV
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.pageBackground(), containerColor = Color.Transparent, topBar = {
         TopAppBar(
+            colors = headerBarColors(),
             title = { Column { Text("Keep music on"); Text("${excluded.size} channel(s)", style = MaterialTheme.typography.labelMedium) } },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
             actions = { if (excluded.isNotEmpty()) IconButton({ confirmClear = true }) { Icon(Icons.Rounded.DeleteSweep, "Clear all") } },
@@ -235,7 +244,7 @@ fun MusicWhitelistScreen(onBack: () -> Unit, vm: MusicWhitelistViewModel = hiltV
 }
 
 @Composable private fun Header(t: String) =
-    Text(t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+    Text(t, style = MaterialTheme.typography.titleSmall, color = Tokens.c.kAccentDark,
         modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
 
 @Composable
@@ -243,7 +252,7 @@ private fun ChannelRow(ch: ChannelRef, trailing: @Composable () -> Unit) {
     ListItem(
         leadingContent = {
             if (ch.avatarUrl != null) AsyncImage(ch.avatarUrl, null, Modifier.size(40.dp).clip(CircleShape))
-            else Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp).clip(CircleShape)) {
+            else Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp).clip(CircleShape)) {
                 Box(contentAlignment = Alignment.Center) { Text(ch.name.take(1).uppercase()) }
             }
         },

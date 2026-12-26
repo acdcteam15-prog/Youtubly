@@ -34,11 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.youtubly.app.presentation.theme.BrandGradientH
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.AccentFill
 
 data class NavTab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
@@ -62,10 +62,10 @@ fun FloatingNavBar(
     ) {
         Row(
             Modifier
-                .shadow(24.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black, spotColor = Color.Black)
+                .shadow(24.dp, RoundedCornerShape(32.dp), ambientColor = Tokens.c.kScrim, spotColor = Tokens.c.kScrim)
                 .clip(RoundedCornerShape(32.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f))
-                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(32.dp))
+                .background(Tokens.c.kSurface.copy(alpha = 0.96f))
+                .border(1.dp, Tokens.c.kDivider, RoundedCornerShape(32.dp))
                 .padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -94,13 +94,13 @@ private fun NavPill(tab: NavTab, selected: Boolean, compact: Boolean, dense: Boo
         spring(stiffness = Spring.StiffnessMediumLow),
         label = "hPad"
     )
-    val contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    val contentColor = if (selected) Tokens.c.kTextOnAccent else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
         Modifier
             .height(48.dp)
             .clip(RoundedCornerShape(24.dp))
-            .then(if (selected) Modifier.background(BrandGradientH) else Modifier)
+            .then(if (selected) Modifier.background(AccentFill) else Modifier)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = hPad),
         verticalAlignment = Alignment.CenterVertically

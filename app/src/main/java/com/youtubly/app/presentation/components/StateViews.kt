@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.youtubly.app.presentation.theme.Tokens
 import com.youtubly.app.presentation.theme.BrandGradient
 
 @Composable
@@ -73,7 +74,7 @@ fun EmptyState(
         verticalArrangement = Arrangement.Center
     ) {
         // Illustration: soft concentric rings + a few orbiting dots around the icon badge.
-        val ring = MaterialTheme.colorScheme.primary
+        val ring = Tokens.c.kAccent
         val orbitAnim by t.animateFloat(0f, 360f, infiniteRepeatable(tween(14_000, easing = androidx.compose.animation.core.LinearEasing)), label = "orbit")
         val orbit = if (reduce) 30f else orbitAnim
         Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
@@ -99,7 +100,7 @@ fun EmptyState(
                     .background(BrandGradient),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(38.dp))
+                Icon(icon, null, tint = Tokens.c.kOnBrand, modifier = Modifier.size(38.dp))
             }
         }
         Spacer(Modifier.height(8.dp))

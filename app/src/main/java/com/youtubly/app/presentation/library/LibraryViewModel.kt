@@ -56,20 +56,6 @@ class LibraryViewModel @Inject constructor(
     val autoPip: StateFlow<Boolean> = userPreferences.autoPip
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
-    val themeMode: StateFlow<String> = userPreferences.themeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "SYSTEM")
-    val accent: StateFlow<Int> = userPreferences.accent
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-    fun setThemeMode(v: String) { viewModelScope.launch { userPreferences.setThemeMode(v) } }
-    fun setAccent(v: Int) { viewModelScope.launch { userPreferences.setAccent(v); refreshWidget() } }
-    val tintedSurfaces: StateFlow<Boolean> = userPreferences.tintedSurfaces
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-    fun setTintedSurfaces(v: Boolean) { viewModelScope.launch { userPreferences.setTintedSurfaces(v) } }
-
-    // Phase 5: Material You + double-tap seek step
-    val dynamicColor: StateFlow<Boolean> = userPreferences.dynamicColor
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-    fun setDynamicColor(v: Boolean) { viewModelScope.launch { userPreferences.setDynamicColor(v); refreshWidget() } }
     val seekStep: StateFlow<Int> = userPreferences.seekStepSeconds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 10)
     fun setSeekStep(v: Int) { viewModelScope.launch { userPreferences.setSeekStepSeconds(v) } }
@@ -81,9 +67,6 @@ class LibraryViewModel @Inject constructor(
     val rotateToFullscreen: StateFlow<Boolean> = userPreferences.rotateToFullscreen
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     fun setRotateToFullscreen(v: Boolean) { viewModelScope.launch { userPreferences.setRotateToFullscreen(v) } }
-
-    /** The home-screen widget draws with the accent, so re-render it after a colour change. */
-    private suspend fun refreshWidget() { com.youtubly.app.widget.YoutublyWidget.refresh(appContext) }
 
     val downloadRules: StateFlow<com.youtubly.app.domain.download.DownloadRules> = userPreferences.downloadRules
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.youtubly.app.domain.download.DownloadRules())

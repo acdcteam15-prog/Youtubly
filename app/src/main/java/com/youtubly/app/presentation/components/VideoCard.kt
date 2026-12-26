@@ -65,7 +65,9 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.youtubly.app.domain.model.Video
+import com.youtubly.app.presentation.theme.Tokens
 import com.youtubly.app.presentation.theme.BrandGradient
+import com.youtubly.app.presentation.theme.cardFill
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,7 +112,7 @@ fun VideoCard(
     ) {
     Column(
         Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .background(Tokens.c.kBackground)
             .bounceClick(onLongClick = { sheetOpen = true }, onClick = {
                 SharedThumbs.put(video.url, shownThumb)
                 onClick()
@@ -145,12 +147,12 @@ fun VideoCard(
                     .fillMaxWidth()
                     .height(56.dp)
                     .align(Alignment.BottomCenter)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))))
+                    .background(Brush.verticalGradient(listOf(Tokens.c.kScrimClear, Tokens.c.kScrim.copy(alpha = 0.55f))))
             )
             WatchProgressOverlay(progress, barHeight = 4.dp)
             when {
-                video.isLive -> Badge("● LIVE", MaterialTheme.colorScheme.primary, Modifier.align(Alignment.BottomEnd).padding(10.dp))
-                video.duration > 0 -> Badge(formatDuration(video.duration), Color.Black.copy(alpha = 0.72f), Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                video.isLive -> Badge("● LIVE", Tokens.c.error, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                video.duration > 0 -> Badge(formatDuration(video.duration), Tokens.c.kScrimLo, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -319,7 +321,7 @@ private fun RemovedRow(message: String, onUndo: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .cardFill(Tokens.c.kCardBg)
             .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -332,7 +334,7 @@ private fun RemovedRow(message: String, onUndo: () -> Unit) {
 private fun Badge(text: String, bg: Color, modifier: Modifier = Modifier) {
     Text(
         text,
-        color = Color.White,
+        color = Tokens.c.kTextOnDark,
         style = MaterialTheme.typography.labelSmall,
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
@@ -386,7 +388,7 @@ fun ChannelAvatar(video: Video, size: androidx.compose.ui.unit.Dp = 36.dp) {
     ) {
         Text(
             video.uploaderName.take(1).uppercase(),
-            color = Color.White,
+            color = Tokens.c.kTextOnDark,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Black
         )

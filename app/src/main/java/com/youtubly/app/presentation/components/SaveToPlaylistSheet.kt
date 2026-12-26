@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.youtubly.app.domain.model.Video
 import kotlinx.coroutines.launch
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.checkboxColors
 
 /**
  * "Save to playlist…": a checkbox per local playlist (ticking adds, unticking removes, both
@@ -88,7 +90,7 @@ fun SaveToPlaylistSheet(video: Video, onDismiss: () -> Unit) {
                     Checkbox(
                         checked = checked,
                         onCheckedChange = { scope.launch { repo.setMembership(p.id, video, it) } },
-                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
+                        colors = checkboxColors()
                     )
                     Spacer(Modifier.width(8.dp))
                     Box(
@@ -137,9 +139,9 @@ fun SaveToPlaylistSheet(video: Video, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().clickable { creating = true }.padding(horizontal = 24.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.Add, null, tint = Tokens.c.kAccentDark)
                 Spacer(Modifier.width(20.dp))
-                Text("New playlist", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                Text("New playlist", style = MaterialTheme.typography.bodyLarge, color = Tokens.c.kAccentDark)
             }
         }
         Spacer(Modifier.navigationBarsPadding().height(8.dp))

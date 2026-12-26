@@ -119,6 +119,7 @@ class EditWorker @AssistedInject constructor(
     private fun foregroundInfo(title: String, progress: Int): ForegroundInfo {
         val notification = NotificationCompat.Builder(applicationContext, Constants.EDITOR_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setColor(com.youtubly.app.look.Themes.notifyColor(applicationContext))
             .setContentTitle("Editing: $title")
             .setContentText(if (progress > 0) "$progress%" else "Starting…")
             .setProgress(100, progress, progress == 0)
@@ -135,6 +136,7 @@ class EditWorker @AssistedInject constructor(
         ) return
         val notification = NotificationCompat.Builder(applicationContext, Constants.EDITOR_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setColor(com.youtubly.app.look.Themes.notifyColor(applicationContext))
             .setContentTitle("Edit saved")
             .setContentText("Download/${Constants.EDITOR_OUTPUT_RELATIVE_DIR}/$name")
             .setAutoCancel(true)

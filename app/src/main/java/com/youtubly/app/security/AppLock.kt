@@ -41,6 +41,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.StatusBarBand
 
 /** App lock on/off, kept in a plain SharedPreferences so the very first frame already knows (no flash of content). */
 object AppLockState {
@@ -133,15 +136,16 @@ fun AppLockGate(content: @Composable () -> Unit) {
         content()
         if (locked && enabled) {
             Column(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(enabled = false) {},
+                Modifier.fillMaxSize().pageBackground().clickable(enabled = false) {},
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+                Icon(Icons.Rounded.Lock, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(48.dp))
                 Text("Youtubly is locked", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp))
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
                 Button(onClick = ::prompt, modifier = Modifier.padding(top = 20.dp)) { Text("Unlock") }
             }
+            StatusBarBand()
         }
     }
 }

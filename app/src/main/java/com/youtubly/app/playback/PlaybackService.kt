@@ -6,7 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import com.youtubly.app.MainActivity
+import com.youtubly.app.AppActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -58,9 +58,21 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         isAlive = true
+        // The playback notification in the theme's colour (Android 13+ takes its colours from the video's picture instead).
+        setMediaNotificationProvider(object : androidx.media3.session.DefaultMediaNotificationProvider(this) {
+            override fun addNotificationActions(
+                mediaSession: MediaSession,
+                mediaButtons: com.google.common.collect.ImmutableList<androidx.media3.session.CommandButton>,
+                builder: androidx.core.app.NotificationCompat.Builder,
+                actionFactory: androidx.media3.session.MediaNotification.ActionFactory
+            ): IntArray {
+                builder.setColor(com.youtubly.app.look.Themes.notifyColor(this@PlaybackService))
+                return super.addNotificationActions(mediaSession, mediaButtons, builder, actionFactory)
+            }
+        })
         val sessionActivity = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         // ±10 s buttons next to play/pause: shown on the notification, lock screen and Wear OS media

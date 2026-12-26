@@ -74,9 +74,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.youtubly.app.presentation.components.AuroraBackground
 import com.youtubly.app.presentation.components.staggeredEntrance
 import com.youtubly.app.presentation.navigation.Screen
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.PillShape
 
 /**
  * Settings: a short list of groups. Each group shows what it is set to now; tap it to open its
@@ -102,10 +103,6 @@ fun SettingsScreen(
     val backgroundAudio by viewModel.backgroundAudio.collectAsStateWithLifecycle()
     val showShortsTab by viewModel.showShortsTab.collectAsStateWithLifecycle()
     val downloadRules by viewModel.downloadRules.collectAsStateWithLifecycle()
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val accent by viewModel.accent.collectAsStateWithLifecycle()
-    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
-    val tintedSurfaces by viewModel.tintedSurfaces.collectAsStateWithLifecycle()
     val seekStep by viewModel.seekStep.collectAsStateWithLifecycle()
     val swipe by viewModel.swipe.collectAsStateWithLifecycle()
     val rotateToFullscreen by viewModel.rotateToFullscreen.collectAsStateWithLifecycle()
@@ -120,41 +117,42 @@ fun SettingsScreen(
     val lowBatteryPct by viewModel.lowBatteryAudioPct.collectAsStateWithLifecycle()
     val appLockOn by com.youtubly.app.security.AppLockState.enabled.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val lookPrefs by com.youtubly.app.look.Themes.prefs(ctx).collectAsStateWithLifecycle()
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
     fun q(v: Int) = if (v == 0) "Auto" else "${v}p"
     fun onOff(b: Boolean) = if (b) "On" else "Off"
 
-    // Group id, icon, colour, title, live summary, search words.
+    // Group id, icon, title, live summary, search words.
     val groups = listOf(
-        Group("play", Icons.Rounded.PlayCircle, 0xFFE53935, "Playback",
+        Group("play", Icons.Rounded.PlayCircle, "Playback",
             "Autoplay ${onOff(autoplayNext).lowercase()} · ${seekStep}s skip",
             "playback seek step skip swipe gestures autoplay picture-in-picture pip audio screen off background rotate fullscreen"),
-        Group("screen", Icons.Rounded.BatteryAlert, 0xFFFB8C00, "Screen and battery",
+        Group("screen", Icons.Rounded.BatteryAlert, "Screen and battery",
             "Awake while watching: ${onOff(keepOnVideo).lowercase()}" + if (bedtimeOn) " · Bedtime on" else "",
             "screen awake keep on audio mode battery low power bedtime night warm dim"),
-        Group("data", Icons.Rounded.Wifi, 0xFF1E88E5, "Data and quality",
+        Group("data", Icons.Rounded.Wifi, "Data and quality",
             "Wi-Fi ${q(wifiQuality)} · Mobile ${q(mobileQuality)}" + if (dataSaver) " · Saver on" else "",
             "data quality wifi wi-fi mobile saver audio-only 360p resolution"),
-        Group("downloads", Icons.Rounded.Download, 0xFF43A047, "Downloads",
+        Group("downloads", Icons.Rounded.Download, "Downloads",
             listOfNotNull("Wi-Fi only".takeIf { downloadRules.wifiOnly }, "Overnight".takeIf { downloadRules.scheduleEnabled },
                 "Battery ${downloadRules.minBatteryPercent}%+".takeIf { downloadRules.minBatteryPercent > 0 }).joinToString(" · ").ifEmpty { "Any time" },
             "downloads wifi battery overnight schedule rules pause"),
-        Group("filters", Icons.Rounded.FaceRetouchingOff, 0xFF8E24AA, "Content filters",
+        Group("filters", Icons.Rounded.FaceRetouchingOff, "Content filters",
             listOfNotNull("Music remover".takeIf { music.enabled }, "Sponsors skipped".takeIf { autoSkip }, "DeArrow".takeIf { deArrow })
                 .joinToString(" · ").ifEmpty { "Blur, music remover, sponsors" },
             "content blur faces people music remover sponsorblock sponsors dearrow clickbait titles thumbnails"),
-        Group("look", Icons.Rounded.Palette, 0xFF00897B, "Look and feel",
-            (com.youtubly.app.presentation.theme.ThemeMode.entries.firstOrNull { it.name == themeMode }?.label ?: "Theme") + if (dynamicColor) " · Wallpaper colours" else "",
-            "appearance theme dark light black accent colour color wallpaper material you tinted shorts tab"),
-        Group("privacy", Icons.Rounded.Lock, 0xFF546E7A, "Privacy",
+        Group("look", Icons.Rounded.Palette, "Look and feel",
+            com.youtubly.app.look.L.title(Tokens.look.look, false) + if (lookPrefs.daily) " · new every day" else "",
+            "appearance theme dark light black accent colour color daily special days friday ramadan eid corners gradient pattern icon language arabic shorts tab مظهر سمة"),
+        Group("privacy", Icons.Rounded.Lock, "Privacy",
             listOfNotNull("App lock".takeIf { appLockOn }, "Incognito".takeIf { incognito }).joinToString(" · ").ifEmpty { "App lock, incognito, history" },
             "privacy app lock fingerprint incognito history hidden videos channels watch later clean"),
-        Group("library", Icons.Rounded.Folder, 0xFF6D4C41, "Library",
+        Group("library", Icons.Rounded.Folder, "Library",
             "Channel groups, YouTube links",
             "library channel groups lectures news open youtube links default"),
-        Group("about", Icons.Rounded.Info, 0xFF757575, "About and backup",
+        Group("about", Icons.Rounded.Info, "About and backup",
             "Version ${com.youtubly.app.BuildConfig.VERSION_NAME}",
             "about updates version storage backup restore diagnostics errors"),
     )
@@ -169,7 +167,7 @@ fun SettingsScreen(
                 placeholder = { Text("Search settings") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = PillShape,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             )
             LazyColumn(
@@ -230,7 +228,7 @@ fun SettingsScreen(
                                     ToggleRow(Icons.Rounded.AutoAwesome, "DeArrow", "Replace clickbait titles and thumbnails", deArrow, viewModel::setDeArrow)
                                 }
                                 "look" -> {
-                                    AppearanceSettings(themeMode, accent, dynamicColor, tintedSurfaces, viewModel::setThemeMode, viewModel::setAccent, viewModel::setDynamicColor, viewModel::setTintedSurfaces)
+                                    NavRow(Icons.Rounded.Palette, "Appearance  ·  المظهر", "20 themes, a new one every day, accents, corners and patterns", { onOpenRoute(Screen.Appearance.route) })
                                     ToggleRow(Icons.Rounded.Smartphone, "Shorts tab on channels", "A separate tab on channel pages", showShortsTab, viewModel::setShowShortsTab)
                                 }
                                 "privacy" -> {
@@ -273,22 +271,19 @@ fun SettingsScreen(
     }
 }
 
-private class Group(val id: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val color: Long, val title: String, val summary: String, val words: String)
+private class Group(val id: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val summary: String, val words: String)
 
-/** One settings group: coloured icon, title, what it is set to now, and its options sliding open below. */
+/** One settings group: icon, title, what it is set to now, and its options sliding open below. */
 @Composable
 private fun GroupCard(
     g: Group, index: Int, expanded: Boolean, onToggle: () -> Unit,
     modifier: Modifier = Modifier, content: @Composable () -> Unit
 ) {
-    val tint = androidx.compose.ui.graphics.Color(g.color)
     val rotation by androidx.compose.animation.core.animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
-    val elevation by androidx.compose.animation.core.animateDpAsState(if (expanded) 3.dp else 0.dp, label = "lift")
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth().staggeredEntrance(index),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (expanded) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = elevation
+        shape = MaterialTheme.shapes.large,
+        color = Tokens.c.kCardBg
     ) {
         Column(Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 400f))) {
             Row(
@@ -296,9 +291,9 @@ private fun GroupCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint.copy(alpha = 0.16f)),
+                    Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Tokens.c.kSurfaceVariant),
                     contentAlignment = Alignment.Center
-                ) { Icon(g.icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
+                ) { Icon(g.icon, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(22.dp)) }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(g.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -316,7 +311,7 @@ private fun GroupCard(
                 exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
             ) {
                 Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)) {
-                    androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = Tokens.c.kDivider)
                     Card { content() }
                 }
             }

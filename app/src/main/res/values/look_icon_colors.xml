@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make_theme_icons.py: do not edit -->
+<resources>
+    <color name="ic_look_booky_bg">#F8F1DE</color>
+    <color name="ic_look_booky_night_bg">#0D1815</color>
+    <color name="ic_look_classic_bg">#2B2A5C</color>
+    <color name="ic_look_classic_night_bg">#1A1930</color>
+    <color name="ic_look_paper_bg">#9A5F2E</color>
+    <color name="ic_look_paper_night_bg">#3A2A1A</color>
+    <color name="ic_look_sky_bg">#2F6FDE</color>
+    <color name="ic_look_sky_night_bg">#14264A</color>
+    <color name="ic_look_mint_bg">#1B9078</color>
+    <color name="ic_look_mint_night_bg">#0F2E28</color>
+    <color name="ic_look_ocean_bg">#0F3D5C</color>
+    <color name="ic_look_ocean_night_bg">#0B2233</color>
+    <color name="ic_look_forest_bg">#1F4D3A</color>
+    <color name="ic_look_forest_night_bg">#12281F</color>
+    <color name="ic_look_rose_bg">#5C2145</color>
+    <color name="ic_look_rose_night_bg">#2A1220</color>
+    <color name="ic_look_graphite_bg">#2F3640</color>
+    <color name="ic_look_graphite_night_bg">#1B1E23</color>
+    <color name="ic_look_black_bg">#111111</color>
+    <color name="ic_look_black_night_bg">#000000</color>
+    <color name="ic_look_emerald_bg">#0E5A46</color>
+    <color name="ic_look_emerald_night_bg">#081C16</color>
+    <color name="ic_look_midnight_bg">#16213E</color>
+    <color name="ic_look_midnight_night_bg">#0A1020</color>
+    <color name="ic_look_lavender_bg">#F6F2FC</color>
+    <color name="ic_look_lavender_night_bg">#15101F</color>
+    <color name="ic_look_sunset_bg">#FFF4EC</color>
+    <color name="ic_look_sunset_night_bg">#1C100C</color>
+    <color name="ic_look_coffee_bg">#4B3226</color>
+    <color name="ic_look_coffee_night_bg">#17100C</color>
+    <color name="ic_look_olive_bg">#F6F6E9</color>
+    <color name="ic_look_olive_night_bg">#13150B</color>
+    <color name="ic_look_cherry_bg">#6B1429</color>
+    <color name="ic_look_cherry_night_bg">#1B0A0E</color>
+    <color name="ic_look_arctic_bg">#F0F4F7</color>
+    <color name="ic_look_arctic_night_bg">#10171D</color>
+    <color name="ic_look_turquoise_bg">#EEF9F9</color>
+    <color name="ic_look_turquoise_night_bg">#071A1C</color>
+    <color name="ic_look_coral_bg">#FFF3F2</color>
+    <color name="ic_look_coral_night_bg">#1D0F12</color>
+</resources>

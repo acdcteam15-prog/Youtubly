@@ -19,6 +19,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.youtubly.app.blur.ChannelRef
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.Color
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.headerBarColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,8 +43,10 @@ fun WhitelistScreen(onBack: () -> Unit, vm: WhitelistViewModel = hiltViewModel()
     }
 
     Scaffold(
+        modifier = Modifier.pageBackground(), containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = headerBarColors(),
                 title = { Column { Text("Excluded channels"); Text("$total never blurred", style = MaterialTheme.typography.labelMedium) } },
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 actions = { if (total > 0) IconButton({ confirmClear = true }) { Icon(Icons.Rounded.DeleteSweep, "Clear all") } },
@@ -104,7 +110,7 @@ fun WhitelistScreen(onBack: () -> Unit, vm: WhitelistViewModel = hiltViewModel()
 }
 
 @Composable private fun Header(t: String) =
-    Text(t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+    Text(t, style = MaterialTheme.typography.titleSmall, color = Tokens.c.kAccentDark,
         modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
 
 @Composable
@@ -115,7 +121,7 @@ private fun ChannelRow(ch: ChannelRef, modifier: Modifier = Modifier, trailing: 
             // Plain AsyncImage is fine: these channels are the ones the user chose not to blur
             if (ch.avatarUrl != null) AsyncImage(ch.avatarUrl, null, Modifier.size(40.dp).clip(CircleShape))
             else Box(Modifier.size(40.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxSize()) {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxSize()) {
                     Box(contentAlignment = Alignment.Center) { Text(ch.name.take(1).uppercase()) }
                 }
             }

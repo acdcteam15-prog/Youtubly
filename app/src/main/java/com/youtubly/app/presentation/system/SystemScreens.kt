@@ -46,6 +46,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import androidx.compose.ui.graphics.Color
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.pageBackground
+import com.youtubly.app.presentation.theme.headerBarColors
+import com.youtubly.app.presentation.theme.headerButtonColors
+import com.youtubly.app.presentation.theme.checkboxColors
 
 // ---------------------------------------------------------------- shared scaffold
 
@@ -54,8 +60,10 @@ import javax.inject.Inject
 private fun SystemScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {},
                            snackbar: SnackbarHostState? = null, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
+        modifier = Modifier.pageBackground(), containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = headerBarColors(),
                 title = { Text(title) },
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 actions = actions,
@@ -110,7 +118,7 @@ private fun ErrorRow(e: ErrorEntry) {
     Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.animateContentSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (e.area == "Crash") Icons.Rounded.ErrorOutline else Icons.Rounded.WarningAmber, null,
-                tint = if (e.area == "Crash") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
+                tint = if (e.area == "Crash") MaterialTheme.colorScheme.error else Tokens.c.kAccentDark,
                 modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("${e.area} · ${e.type}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f),
@@ -271,7 +279,7 @@ class SponsorBlockViewModel @Inject constructor(private val prefs: UserPreferenc
 fun SponsorBlockScreen(onBack: () -> Unit, vm: SponsorBlockViewModel = hiltViewModel()) {
     val enabled by vm.enabled.collectAsStateWithLifecycle()
     val cats by vm.categories.collectAsStateWithLifecycle()
-    SystemScaffold("SponsorBlock", onBack, actions = { TextButton(vm::reset) { Text("Reset") } }) { pad ->
+    SystemScaffold("SponsorBlock", onBack, actions = { TextButton(vm::reset, colors = headerButtonColors()) { Text("Reset") } }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + com.youtubly.app.presentation.components.miniBarClearance())) {
             item {
                 Text(
@@ -284,7 +292,7 @@ fun SponsorBlockScreen(onBack: () -> Unit, vm: SponsorBlockViewModel = hiltViewM
                 Row(Modifier.fillMaxWidth().clickable { vm.toggle(id) }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Checkbox(id in cats, { vm.toggle(id) })
+                    Checkbox(id in cats, { vm.toggle(id) }, colors = checkboxColors())
                 }
             }
         }

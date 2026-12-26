@@ -35,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.youtubly.app.presentation.theme.Tokens
+import com.youtubly.app.presentation.theme.HeaderRow
+import com.youtubly.app.presentation.theme.pageBackground
 
 /**
  * Signs in to youtube.com inside a WebView and captures the session cookies.
@@ -61,19 +64,16 @@ fun SignInScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
+        HeaderRow(Modifier.statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)) {
             IconButton(onClick = onCancel) { Icon(Icons.Rounded.Close, "Cancel") }
-            Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 8.dp))
+            Icon(Icons.Rounded.Lock, null, modifier = Modifier.padding(end = 8.dp))
             Column {
-                Text("Sign in to YouTube", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("Sign in to YouTube", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "accounts.google.com · stays on this device",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Tokens.c.kOnPrimarySoft
                 )
             }
         }
