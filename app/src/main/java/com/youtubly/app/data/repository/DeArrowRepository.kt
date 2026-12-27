@@ -55,7 +55,9 @@ class DeArrowRepository @Inject constructor(
                 } catch (c: CancellationException) {
                     throw c
                 } catch (e: HttpException) {
-                    Branding(null, null) // 404 = no submissions for this video
+                    // 404 = no submissions for this video. Anything else is the server's trouble: ask again next time.
+                    if (e.code() != 404) return@withPermit Branding(null, null)
+                    Branding(null, null)
                 } catch (t: Throwable) {
                     Log.w("YoutublyDeArrow", "branding($videoId) failed: ${t.message}")
                     return@withPermit Branding(null, null) // don't cache transient network errors

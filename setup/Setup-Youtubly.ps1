@@ -530,6 +530,32 @@ function Remove-ForeignSources {
             ForEach-Object { Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue }
     }
     if ($moved -gt 0) { Ok "$moved file(s) from another app moved to setup/_other-app-files" }
+    Remove-RemotyLeftovers
+}
+
+# Remoty was once unpacked over this folder. Its PC agent and its signing key have no business in this (public)
+# repository. They are moved, not deleted: setup\_other-app-files stays on this PC and is never uploaded.
+function Remove-RemotyLeftovers {
+    $left = @('signing/remoty-debug.keystore', 'setup/Build-Remoty.ps1', 'make_android_logo.py',
+              'app/src/main/res/drawable/ic_stat_remoty.xml', 'app/src/main/res/drawable/ic_logo.xml')
+    if (Test-Path (Join-Path $Root 'agent/remoty_agent.py')) {
+        $left += @(Get-ChildItem -Path (Join-Path $Root 'agent') -Recurse -File -Force |
+            ForEach-Object { $_.FullName.Substring($Root.Length).TrimStart('\', '/') })
+    }
+    $moved = 0
+    foreach ($rel in $left) {
+        $from = Join-Path $Root $rel
+        if (-not (Test-Path $from)) { continue }
+        $dest = Join-Path (Join-Path $Root 'setup/_other-app-files') $rel
+        New-Item -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null
+        Move-Item -Path $from -Destination $dest -Force
+        $moved++
+    }
+    foreach ($d in @('agent', 'signing')) {
+        $dir = Join-Path $Root $d
+        if ((Test-Path $dir) -and -not (Get-ChildItem -Path $dir -Recurse -File -Force)) { Remove-Item $dir -Recurse -Force }
+    }
+    if ($moved -gt 0) { Ok "$moved Remoty file(s) moved to setup/_other-app-files" }
 }
 
 function Do-Everything {

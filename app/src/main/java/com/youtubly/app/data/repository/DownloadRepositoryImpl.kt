@@ -159,7 +159,14 @@ class DownloadRepositoryImpl @Inject constructor(
         val e = downloadDao.getById(id) ?: return Result.failure(IllegalStateException("Download not found"))
         val videoUrl = e.videoUrl ?: "https://www.youtube.com/watch?v=${e.videoId}"
         downloadDao.updateStatus(id, DownloadStatus.QUEUED.name)
-        return safeIoCall(dispatchers) { streamExtractorService.extractStreamInfo(videoUrl) }.mapCatching { info ->
+        val looked = try {
+            safeIoCall(dispatchers) { streamExtractorService.extractStreamInfo(videoUrl) }
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            // The screen was closed while the links were looked up: nothing is queued, so it must not say so.
+            withContext(kotlinx.coroutines.NonCancellable) { downloadDao.updateStatus(id, e.status) }
+            throw c
+        }
+        return looked.mapCatching { info ->
             val option = DownloadOptions.match(info, e.formatKey, e.isAudioOnly)
                 ?: error("This video no longer has a downloadable stream")
             // Only append to the partial file if it's the very same stream as before.

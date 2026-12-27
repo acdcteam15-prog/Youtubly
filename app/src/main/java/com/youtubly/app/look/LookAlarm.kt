@@ -24,6 +24,9 @@ import com.youtubly.app.R
 class LookAlarm : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val app = context.applicationContext
+        // Android may stop the app as soon as this returns: stay a moment longer, until the widgets and the icon are done.
+        val pending = goAsync()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { pending.finish() } }, 5_000L)
         runCatching {
             Themes.onTick(app)
             note(app)

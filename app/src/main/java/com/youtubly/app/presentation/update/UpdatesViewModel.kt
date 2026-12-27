@@ -64,7 +64,18 @@ class UpdatesViewModel @Inject constructor(
     fun canInstall(): Boolean = repository.canInstall()
     fun allowInstallIntent() = repository.allowInstallIntent()
     fun installIntent(file: File) = repository.installIntent(file)
-    fun install(file: File) = repository.install(file)
+    private var installing: kotlinx.coroutines.Job? = null
+    /** Hands the file to Android in the background: copying a large APK on the screen's own thread froze the app. */
+    fun install(file: File) {
+        if (installing?.isActive == true) return
+        installing = viewModelScope.launch {
+            runCatching { repository.install(file) }.onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                com.youtubly.app.core.ErrorLog.record("Update install", it)
+                com.youtubly.app.update.UpdateInstallResult.failure.value = "Android could not open the installer."
+            }
+        }
+    }
     fun restoreReady() = repository.restoreReady()
     fun reset() = repository.reset()
 

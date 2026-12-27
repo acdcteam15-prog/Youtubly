@@ -49,6 +49,8 @@ android {
         // Only 64-bit ARM phones (every phone of the last years). The other three CPU types would each add their own
         // copy of the native libraries (ML Kit, LiteRT...) and make the download several times bigger.
         ndk { abiFilters += "arm64-v8a" }
+        // Only for the emulator check on GitHub (ui-check.yml); never in a release.
+        providers.gradleProperty("emulatorAbi").orNull?.let { abi -> ndk { abiFilters += abi } }
     }
 
     signingConfigs {

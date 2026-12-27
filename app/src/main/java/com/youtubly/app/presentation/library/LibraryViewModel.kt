@@ -157,12 +157,14 @@ class LibraryViewModel @Inject constructor(
                     subscriptionCache.replaceAll(list.map { com.youtubly.app.data.local.entity.SubscriptionEntity(it.channelId, it.name, now) })
                 }
             }
+            // A part that could not be loaded now (no connection) keeps what it showed before.
+            val old = _account.value
             _account.value = AccountData(
                 loading = false,
-                profile = profile.getOrNull(),
-                channels = channels.getOrDefault(emptyList()),
-                watchLater = wl.getOrNull()?.videos.orEmpty(),
-                liked = liked.getOrNull()?.videos.orEmpty(),
+                profile = profile.fold({ it }, { old.profile }),
+                channels = channels.getOrDefault(old.channels),
+                watchLater = wl.fold({ it.videos }, { old.watchLater }),
+                liked = liked.fold({ it.videos }, { old.liked }),
                 error = listOf(profile, channels, wl, liked).firstNotNullOfOrNull { it.exceptionOrNull() }?.readable()
             )
         }

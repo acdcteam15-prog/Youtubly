@@ -106,7 +106,9 @@ class AppActivity : ComponentActivity() {
         }
 
         // Only on a fresh start: after a recreation the NavHost has already restored the screen.
-        if (savedInstanceState == null) handleIntent(intent)
+        // Reopened from the recent apps list, Android delivers the old link again: that must not start last time's video.
+        val fromRecents = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) handleIntent(intent)
 
         lifecycleScope.launch { userPreferences.autoPip.collect { autoPip = it } }
         lifecycleScope.launch { userPreferences.backgroundAudio.collect { backgroundAudio = it } }

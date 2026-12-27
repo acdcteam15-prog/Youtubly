@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -77,12 +78,8 @@ class UpdateRepository @Inject constructor(
         val state = result.fold(
             onSuccess = { info ->
                 if (info != null && UpdateParser.isNewer(info.build, currentBuild)) {
-                    val waiting = apkFile.takeIf { it.exists() && it.length() > 0 }
-                    val sameBuild = waiting?.let {
-                        runCatching { context.packageManager.getPackageArchiveInfo(it.absolutePath, 0) }.getOrNull()
-                            ?.takeIf { a -> a.packageName == context.packageName && a.longVersionCode == info.build.toLong() }
-                    }
-                    if (waiting != null && sameBuild != null) UpdateState.Ready(info, waiting) else UpdateState.Available(info)
+                    val waiting = withContext(Dispatchers.IO) { readyFile(info.build) }
+                    if (waiting != null) UpdateState.Ready(info, waiting) else UpdateState.Available(info)
                 }
                 else UpdateState.UpToDate(currentVersion, currentBuild)
             },
@@ -128,7 +125,22 @@ class UpdateRepository @Inject constructor(
      * Downloads the APK of [info] (continuing a partial file, retrying a dropped connection), checks its hash and
      * identity, and returns it as [UpdateState.Ready]. The CPU and Wi-Fi are kept awake meanwhile.
      */
-    suspend fun download(info: ReleaseInfo): UpdateState = withContext(Dispatchers.IO) {
+    suspend fun download(info: ReleaseInfo): UpdateState = downloadLock.withLock {
+        // The background check and the button can both ask for it: the second one takes what the first one fetched.
+        val done = readyFile(info.build)
+        if (done != null) UpdateState.Ready(info, done).also { _state.value = it } else fetchUpdate(info)
+    }
+
+    /** Two downloads at once would write into the same file. */
+    private val downloadLock = kotlinx.coroutines.sync.Mutex()
+
+    /** The finished download of [build], if it is there. */
+    private fun readyFile(build: Int): File? = apkFile.takeIf { it.exists() && it.length() > 0 }?.takeIf { f ->
+        val a = runCatching { context.packageManager.getPackageArchiveInfo(f.absolutePath, 0) }.getOrNull()
+        a != null && a.packageName == context.packageName && a.longVersionCode == build.toLong()
+    }
+
+    private suspend fun fetchUpdate(info: ReleaseInfo): UpdateState = withContext(Dispatchers.IO) {
         val token = prefs.githubToken.first()
         _state.value = UpdateState.Downloading(info, if (info.sizeBytes > 0) 0f else -1f)
         val locks = KeepAwake.acquire(context)
@@ -161,6 +173,12 @@ class UpdateRepository @Inject constructor(
             file
         }
         KeepAwake.release(locks)
+        (outcome.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let {
+            // Android stopped the work (the network went away). It continues later; until then the button must be there,
+            // because a "downloading" that nobody is doing also blocks every later check.
+            _state.value = UpdateState.Available(info)
+            throw it
+        }
         val next = outcome.fold(
             onSuccess = { UpdateState.Ready(info, it) },
             onFailure = { UpdateState.Failed(friendly(it)) }
@@ -291,7 +309,7 @@ class UpdateRepository @Inject constructor(
      * installed itself update itself without another prompt; otherwise the system shows its usual "Update" dialog
      * (the receiver opens it). Falls back to the classic install intent if a session cannot be created.
      */
-    fun install(file: File) {
+    suspend fun install(file: File) = withContext(Dispatchers.IO) {
         UpdateInstallResult.failure.value = null
         val started = runCatching {
             val installer = context.packageManager.packageInstaller

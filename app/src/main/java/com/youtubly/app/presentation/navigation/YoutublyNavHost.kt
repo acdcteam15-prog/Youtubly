@@ -120,6 +120,14 @@ fun YoutublyNavHost(
     onLinkHandled: () -> Unit = {}
 ) {
     val nav = rememberNavController()
+    // The arrow at the top of a page. A second quick tap lands while the page is still sliding away, and used to close
+    // the page underneath as well, down to an empty screen. Only a page that is fully on screen can be left.
+    val back: () -> Unit = remember(nav) {
+        {
+            val settled = nav.currentBackStackEntry?.lifecycle?.currentState == androidx.lifecycle.Lifecycle.State.RESUMED
+            if (settled && nav.previousBackStackEntry != null) nav.popBackStack()
+        }
+    }
     // Phase 7: the player is an app-wide sheet, not a destination. Everything that opens a
     // video calls playerSheet.open(url).
     val playerSheet = com.youtubly.app.presentation.player.rememberPlayerSheetState()
@@ -295,7 +303,7 @@ fun YoutublyNavHost(
                     ) {
                         SignInScreen(
                             onDone = { nav.popBackStack(); nav.navigate(Screen.Home.route) { popUpTo(Screen.Home.route) { inclusive = true } } },
-                            onCancel = { nav.popBackStack() }
+                            onCancel = back
                         )
                     }
 
@@ -310,7 +318,7 @@ fun YoutublyNavHost(
                     ) { backStack ->
                         LocalPlayerScreen(
                             downloadId = backStack.arguments?.getString("downloadId").orEmpty(),
-                            onBack = { nav.popBackStack() }
+                            onBack = back
                         )
                     }
                     composable(
@@ -321,7 +329,7 @@ fun YoutublyNavHost(
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
                         com.youtubly.app.presentation.library.SettingsScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onOpenRoute = { nav.navigate(it) }
                         )
                     }
@@ -333,7 +341,7 @@ fun YoutublyNavHost(
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
                         com.youtubly.app.presentation.music.MusicRemoverScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onOpenWhitelist = { nav.navigate(Screen.MusicExcluded.route) }
                         )
                     }
@@ -344,7 +352,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.music.MusicWhitelistScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.music.MusicWhitelistScreen(onBack = back)
                     }
                     composable(
                         Screen.BlurSettings.route,
@@ -354,7 +362,7 @@ fun YoutublyNavHost(
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
                         com.youtubly.app.presentation.blur.BlurSettingsScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onOpenWhitelist = { nav.navigate(Screen.BlurExcluded.route) }
                         )
                     }
@@ -365,7 +373,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.blur.WhitelistScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.blur.WhitelistScreen(onBack = back)
                     }
                     composable(
                         Screen.Diagnostics.route,
@@ -374,7 +382,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.system.DiagnosticsScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.system.DiagnosticsScreen(onBack = back)
                     }
                     composable(
                         Screen.Storage.route,
@@ -383,7 +391,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.system.StorageScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.system.StorageScreen(onBack = back)
                     }
                     composable(
                         Screen.ChannelGroups.route,
@@ -393,7 +401,7 @@ fun YoutublyNavHost(
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
                         com.youtubly.app.presentation.library.ChannelGroupsScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onOpenGroup = { g -> nav.navigate(Screen.ChannelGroup.createRoute(g)) }
                         )
                     }
@@ -407,7 +415,7 @@ fun YoutublyNavHost(
                     ) { backStack ->
                         com.youtubly.app.presentation.library.GroupFeedScreen(
                             group = backStack.arguments?.getString("name").orEmpty(),
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onVideoClick = { v -> playerSheet.open(v.url) }
                         )
                     }
@@ -418,7 +426,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.update.UpdatesScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.update.UpdatesScreen(onBack = back)
                     }
                     composable(
                         Screen.Backup.route,
@@ -427,7 +435,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.system.BackupScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.system.BackupScreen(onBack = back)
                     }
                     composable(
                         Screen.SponsorBlock.route,
@@ -436,7 +444,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.system.SponsorBlockScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.system.SponsorBlockScreen(onBack = back)
                     }
                     composable(
                         Screen.History.route,
@@ -447,14 +455,14 @@ fun YoutublyNavHost(
                     ) {
                         ProvideNavScope {
                             com.youtubly.app.presentation.history.HistoryScreen(
-                                onBack = { nav.popBackStack() },
+                                onBack = back,
                                 onVideoClick = { playerSheet.open(it.url) }
                             )
                         }
                     }
                     composable(Screen.Playlists.route) {
                         com.youtubly.app.presentation.playlists.PlaylistsScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onOpen = { id -> nav.navigate(Screen.PlaylistDetail.createRoute(id)) },
                             onOpenYoutubePlaylist = { url -> nav.navigate(Screen.YoutubePlaylist.createRoute(url)) }
                         )
@@ -468,7 +476,7 @@ fun YoutublyNavHost(
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
                         com.youtubly.app.presentation.playlists.PlaylistDetailScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onPlay = { v -> playerSheet.open(v.url) }
                         )
                     }
@@ -479,7 +487,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.audio.AudioLibraryScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.audio.AudioLibraryScreen(onBack = back)
                     }
                     composable(
                         Screen.Subscriptions.route,
@@ -489,7 +497,7 @@ fun YoutublyNavHost(
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
                         com.youtubly.app.presentation.subscriptions.SubscriptionsScreen(
-                            onBack = { nav.popBackStack() },
+                            onBack = back,
                             onOpenChannel = { url -> nav.navigate(Screen.Channel.createRoute(url)) },
                             onSignIn = { nav.navigate(Screen.SignIn.route) }
                         )
@@ -501,7 +509,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.look.AppearanceScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.look.AppearanceScreen(onBack = back)
                     }
                     composable(
                         Screen.Hidden.route,
@@ -510,7 +518,7 @@ fun YoutublyNavHost(
                         popEnterTransition = { fadeIn(tween(250)) },
                         popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(DUR)) + fadeOut(tween(DUR)) }
                     ) {
-                        com.youtubly.app.presentation.hidden.HiddenScreen(onBack = { nav.popBackStack() })
+                        com.youtubly.app.presentation.hidden.HiddenScreen(onBack = back)
                     }
                     composable(
                         Screen.Channel.route,
@@ -523,7 +531,7 @@ fun YoutublyNavHost(
                         ProvideNavScope {
                             ChannelScreen(
                                 channelUrl = backStack.arguments?.getString("channelUrl").orEmpty(),
-                                onBack = { nav.popBackStack() },
+                                onBack = back,
                                 onVideoClick = { playerSheet.open(it.url) },
                                 onPlaylistClick = { nav.navigate(Screen.YoutubePlaylist.createRoute(it.url)) }
                             )
@@ -540,7 +548,7 @@ fun YoutublyNavHost(
                         ProvideNavScope {
                             com.youtubly.app.presentation.channel.RemotePlaylistScreen(
                                 playlistUrl = backStack.arguments?.getString("playlistUrl").orEmpty(),
-                                onBack = { nav.popBackStack() },
+                                onBack = back,
                                 onPlay = { v -> playerSheet.open(v.url) },
                                 onOpenChannel = { url -> nav.navigate(Screen.Channel.createRoute(url)) }
                             )

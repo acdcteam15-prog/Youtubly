@@ -41,6 +41,8 @@ fun BlurredAsyncImage(
     surface: BlurSurface = BlurSurface.THUMBNAIL,
     /** For the per-video "Don't blur this video" override. */
     videoId: String? = null,
+    /** The picture is on screen (for a card that stops its loading effect then). */
+    onLoaded: (() -> Unit)? = null,
 ) {
     val engine = LocalBlurEngine.current
     val settings by engine.settings.collectAsStateWithLifecycle()
@@ -67,6 +69,7 @@ fun BlurredAsyncImage(
         modifier = modifier,
         placeholder = placeholder,
         error = if (active) placeholder else error,
+        onSuccess = { onLoaded?.invoke() },
         alignment = alignment,
         contentScale = contentScale,
     )

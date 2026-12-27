@@ -132,13 +132,13 @@ class DownloadWorker @AssistedInject constructor(
                 downloadDao.updateStatus(downloadId, DownloadStatus.QUEUED.name)
                 Result.retry()
             } else {
-                if (!isStopped) downloadDao.markFailedIfActive(downloadId)
+                if (!isStopped) { com.youtubly.app.core.ErrorLog.record("Download", t); downloadDao.markFailedIfActive(downloadId) }
                 Result.failure()
             }
         } catch (t: Throwable) {
             // Stopped by pause/delete: the repository already set the right state (PAUSED, or
             // the row is gone) — don't overwrite it with FAILED. Keep the partial file.
-            if (!isStopped) downloadDao.markFailedIfActive(downloadId)
+            if (!isStopped) { com.youtubly.app.core.ErrorLog.record("Download", t); downloadDao.markFailedIfActive(downloadId) }
             Result.failure()
         }
     }
@@ -162,6 +162,8 @@ class DownloadWorker @AssistedInject constructor(
             // Range past the end: this part was already complete before the pause.
             if (response.code == 416 && existing > 0) { downloadDao.updateRunning(downloadId, to, existing, existing); return }
             if (response.code == 403 || response.code == 410) throw LinkExpiredException(response.code)
+            // The server is busy or limiting requests: that passes, so wait and continue like after a dropped connection.
+            if (response.code == 408 || response.code == 429 || response.code >= 500) throw java.io.IOException("HTTP ${response.code}")
             if (!response.isSuccessful) error("HTTP ${response.code}")
             val body = response.body ?: error("Empty body")
             // 206 = the server honoured the Range → append. Anything else → start over.

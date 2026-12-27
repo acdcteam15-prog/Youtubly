@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -228,7 +229,7 @@ fun PlayerScreen(
         fullscreen = fullscreen && !inPip, lockLandscape = !rotatedIn, allowRotation = rotatePref || wide
     )
     androidx.activity.compose.BackHandler(enabled = fullscreen && !screenLocked) { fullscreen = false }
-    androidx.activity.compose.BackHandler(enabled = screenLocked && !inPip) { /* swallowed while locked */ }
+    androidx.activity.compose.BackHandler(enabled = screenLocked && !inPip && mostlyExpanded) { /* swallowed while locked */ }
 
     val success = state as? PlayerUiState.Success
     val autoplayNext by viewModel.autoplayNext.collectAsStateWithLifecycle()
@@ -975,7 +976,11 @@ private fun QueueBar(
             androidx.compose.material3.IconButton(onClick = onLeave) { Icon(Icons.Rounded.Close, "Stop playing this playlist") }
         }
         if (showAll) {
-            q.items.forEachIndexed { i, v ->
+            // Only the rows on screen are drawn (a playlist can hold 500), starting at the video that is playing.
+            LazyColumn(
+                state = rememberLazyListState(initialFirstVisibleItemIndex = (q.index - 1).coerceAtLeast(0)),
+                modifier = Modifier.heightIn(max = 360.dp)
+            ) { itemsIndexed(q.items) { i, v ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -999,7 +1004,7 @@ private fun QueueBar(
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
+            } }
         }
     }
 }

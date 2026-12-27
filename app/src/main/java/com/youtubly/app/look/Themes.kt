@@ -66,7 +66,7 @@ object Themes {
         refreshOutside(ctx)
     }
 
-    private fun signature(ctx: Context) = active(ctx).toString() + isNight(ctx) + state(ctx).value.language
+    private fun signature(ctx: Context) = active(ctx).toString() + isNight(ctx) + L.isAr(ctx)
 
     private fun refreshOutside(ctx: Context) {
         val app = ctx.applicationContext

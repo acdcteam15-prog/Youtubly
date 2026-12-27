@@ -93,13 +93,15 @@ class ChannelViewModel @Inject constructor(
     val search: StateFlow<ChannelSearchState> = _search
     private var searchJob: Job? = null
     private var loadAllJob: Job? = null
+    private var loadJob: Job? = null
 
     fun load(channelUrl: String, force: Boolean = false) {
         if (!force && loaded == channelUrl && _uiState.value is ChannelUiState.Success) return
         if (loaded != channelUrl) closeSearch()
         loaded = channelUrl
         loadAllJob?.cancel()
-        viewModelScope.launch {
+        loadJob?.cancel()   // a slower answer to an earlier request must not replace this one
+        loadJob = viewModelScope.launch {
             _uiState.value = ChannelUiState.Loading
             _tab.value = ChannelTabKind.VIDEOS
             _sort.value = VideoSort.LATEST

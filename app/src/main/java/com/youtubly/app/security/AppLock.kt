@@ -36,6 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -132,20 +135,38 @@ fun AppLockGate(content: @Composable () -> Unit) {
     }
     LaunchedEffect(locked) { if (locked) prompt() }
 
+    val inPip by com.youtubly.app.playback.PipState.inPip
     Box(Modifier.fillMaxSize()) {
         content()
         if (locked && enabled) {
-            Column(
-                Modifier.fillMaxSize().pageBackground().clickable(enabled = false) {},
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(Icons.Rounded.Lock, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(48.dp))
-                Text("Youtubly is locked", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp))
-                message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
-                Button(onClick = ::prompt, modifier = Modifier.padding(top = 20.dp)) { Text("Unlock") }
-            }
-            StatusBarBand()
+            // On the page itself, so nothing shows even for a moment while the window below opens.
+            LockPage(message, ::prompt)
+            // Menus and dialogs are windows of their own, above the page. One that was open when the app locked stayed
+            // visible and usable, so the lock gets a window too: the newest one is always on top.
+            if (!inPip) Dialog(
+                onDismissRequest = { activity?.moveTaskToBack(true) },   // Back leaves the app, it never unlocks it
+                properties = DialogProperties(
+                    dismissOnClickOutside = false, securePolicy = SecureFlagPolicy.SecureOn,
+                    usePlatformDefaultWidth = false, decorFitsSystemWindows = false
+                )
+            ) { LockPage(message, ::prompt) }
         }
+    }
+}
+
+@Composable
+private fun LockPage(message: String?, onUnlock: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().pageBackground().clickable(enabled = false) {},
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(Icons.Rounded.Lock, null, tint = Tokens.c.kAccentDark, modifier = Modifier.size(48.dp))
+            Text("Youtubly is locked", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp))
+            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+            Button(onClick = onUnlock, modifier = Modifier.padding(top = 20.dp)) { Text("Unlock") }
+        }
+        StatusBarBand()
     }
 }

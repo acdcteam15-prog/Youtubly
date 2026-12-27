@@ -99,6 +99,7 @@ fun VideoCard(
     val branding = rememberBranding(video.id)
     val progress = LocalWatchProgress.current.value[video.id] ?: 0f
     val shownThumb = branding?.thumbnailUrl ?: thumbnailFor(video.thumbnailUrl)
+    var thumbLoaded by remember(video.id) { mutableStateOf(false) }
     val blurKey = remember(video.uploaderUrl) { com.youtubly.app.blur.channelKeyOf(video.uploaderUrl) }
     val blurActive = com.youtubly.app.presentation.blur.rememberBlurActive(blurKey, videoId = video.id)
     // Swipe right = Not interested, swipe left = Don't recommend channel (same as the ⋮ menu).
@@ -124,7 +125,7 @@ fun VideoCard(
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(MaterialTheme.shapes.large)
-                .shimmer()
+                .shimmer(loading = !thumbLoaded)
         ) {
             BlurredAsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
@@ -134,6 +135,7 @@ fun VideoCard(
                 contentDescription = video.title,
                 channel = blurKey,
                 videoId = video.id,
+                onLoaded = { thumbLoaded = true },
                 contentScale = ContentScale.Crop,
                 // DeArrow thumbnails are rendered on demand; fall back to YouTube's if not ready yet.
                 // (Skipped while blurring: a raw fallback painter would bypass the blur.)

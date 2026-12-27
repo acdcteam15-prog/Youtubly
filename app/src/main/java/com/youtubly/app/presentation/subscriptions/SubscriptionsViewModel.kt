@@ -119,7 +119,8 @@ class SubscriptionsViewModel @Inject constructor(
                     _events.emit("Unsubscribed from ${channel.name}")
                 },
                 onFailure = {
-                    channels.value = before
+                    // Only this one comes back: others may have been removed meanwhile.
+                    channels.value = channels.value.orEmpty().filterNot { c -> c.channelId == channel.channelId } + channel
                     _events.emit("Couldn't unsubscribe: ${it.readable()}")
                 }
             )

@@ -1,3 +1,22 @@
+## 2.1.1
+
+- Smoother scrolling and less battery use. Every thumbnail kept a hidden loading animation running after its picture had loaded.
+- App lock now also covers menus and dialogs that were open when the app locked.
+- Tapping the Back arrow twice quickly no longer leaves an empty screen.
+- Opening the queue of a long playlist is instant, and starts at the video that is playing.
+- The Back button works again after the player was minimised while its touch lock was on.
+- Downloads started from a video's menu now follow that channel's own rules.
+- Installing an update no longer freezes the app while the file is handed to Android.
+- An update download that Android interrupts no longer blocks later update checks.
+- Downloads continue by themselves when YouTube is busy, instead of failing.
+- New "Pause all" and "Continue all" buttons when several downloads are listed.
+- Opening Youtubly from the recent apps list no longer restarts the last shared link.
+- Search keeps loading more results after a refresh without connection.
+- Settings backups no longer contain the GitHub token. Delete old backup files that were shared if a token was set.
+- Your channels, Watch later and Liked stay on screen when a refresh fails.
+- The widgets and the app icon change at Fajr more reliably.
+- Failed downloads now show their reason in Settings > Diagnostics.
+
 ## 2.1.0
 - **All 20 themes of Booky, with exactly the same colours, in light and dark.** Every screen, sheet, menu, widget and notification follows them. Settings > Look and feel > Appearance shows and changes them.
 - **A new theme every day, the same one as Booky on the same day.** It changes at Fajr. Friday, Ramadan, the Eids and National Day have their own look, and a silent note at sunrise names the day's theme.

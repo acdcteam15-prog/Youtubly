@@ -197,7 +197,7 @@ class VideoActions @Inject constructor(
     /** Queues [option] (picked from the quality sheet) — the same path the player uses. */
     suspend fun queueDownload(info: com.youtubly.app.domain.model.StreamInfoResult, option: com.youtubly.app.domain.model.DownloadOption): Result<Unit> =
         runCatching {
-            startDownload(info.video.id, info.video.url, info.video.title, info.video.thumbnailUrl, option)
+            startDownload(info.video.id, info.video.url, info.video.title, info.video.thumbnailUrl, option, info.video.uploaderUrl)
             Unit
         }
 

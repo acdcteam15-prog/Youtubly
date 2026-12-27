@@ -148,6 +148,32 @@ class DownloadsViewModel @Inject constructor(
         }
     }
 
+    private var bulkJob: kotlinx.coroutines.Job? = null
+
+    /** Pauses everything that is downloading or waiting. */
+    fun pauseAll() {
+        val before = bulkJob
+        bulkJob = viewModelScope.launch {
+            before?.cancel(); before?.join()   // a "Continue all" still going through its list
+            downloadRepository.observeDownloads().first()
+                .filter { it.status == com.youtubly.app.domain.model.DownloadStatus.RUNNING || it.status == com.youtubly.app.domain.model.DownloadStatus.QUEUED }
+                .forEach { downloadRepository.pause(it.id) }
+        }
+    }
+
+    /** Continues every paused download and retries every failed one, one after the other (each needs new links). */
+    fun continueAll() {
+        if (bulkJob?.isActive == true) return
+        bulkJob = viewModelScope.launch {
+            val stopped = downloadRepository.observeDownloads().first()
+                .filter { it.status == com.youtubly.app.domain.model.DownloadStatus.PAUSED || it.status == com.youtubly.app.domain.model.DownloadStatus.FAILED }
+                .sortedBy { it.createdAt }
+            var failed = 0
+            for (d in stopped) if (downloadRepository.resume(d.id).isFailure) failed++
+            _events.emit(if (failed == 0) "Continuing ${stopped.size} downloads" else "$failed of ${stopped.size} couldn't be continued")
+        }
+    }
+
     fun deleteWatched() {
         viewModelScope.launch {
             val n = downloadRepository.deleteWatched(excludeId = playerController.currentVideoId)

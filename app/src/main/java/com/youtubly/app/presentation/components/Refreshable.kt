@@ -49,7 +49,8 @@ fun Refreshable(
             // Branded indicator: grows with the pull, the arc fills as you drag, and it spins
             // in the accent colour while refreshing.
             val pull = state.distanceFraction.coerceIn(0f, 1.5f)
-            val spin = rememberInfiniteTransition(label = "ptr")
+            // Only while refreshing: an endless animation nobody sees kept the screen drawing all the time.
+            val spin = if (!refreshing) null else rememberInfiniteTransition(label = "ptr")
                 .animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "ptrSpin")
             Box(
                 Modifier
@@ -60,7 +61,7 @@ fun Refreshable(
                         translationY = (if (refreshing) 1f else pull) * 64.dp.toPx() - 40.dp.toPx()
                         scaleX = 0.6f + 0.4f * shown; scaleY = scaleX
                         alpha = shown
-                        rotationZ = if (refreshing) spin.value else pull * 270f
+                        rotationZ = spin?.value ?: (pull * 270f)
                     }
                     .size(40.dp)
                     .shadow(4.dp, CircleShape)

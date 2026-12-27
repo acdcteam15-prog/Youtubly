@@ -70,7 +70,7 @@ object SettingsBackupCodec {
  * Exports / imports the app's settings (general, look, content blur and music remover, including the
  * excluded channels and videos). Needed because Android backup is disabled for this app, so a reinstall wipes them.
  *
- * Not included: sign-in session, downloads, history, playlists, and the gender model file.
+ * Not included: sign-in session, GitHub token, downloads, history, playlists, and the gender model file.
  */
 @Singleton
 class SettingsBackup @Inject constructor(
@@ -79,8 +79,14 @@ class SettingsBackup @Inject constructor(
     private val musicStore: com.youtubly.app.music.MusicPreferencesStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) {
-    /** Keys that are per-device state rather than settings. */
-    private val skip = setOf("subs_seen_ids", "benchmarks")   // benchmarks: speed of THIS phone
+    /**
+     * Never written to a backup, and ignored in older backups that still have them: state of this one phone, and the
+     * GitHub token, which is a password and does not belong in a readable file that gets shared.
+     */
+    private val skip = setOf(
+        "subs_seen_ids", "benchmarks",   // benchmarks: speed of THIS phone
+        "update_github_token", "update_last_seen_build", "update_notified_build", "update_skipped_build", "update_last_check"
+    )
 
     suspend fun export(): String = SettingsBackupCodec.encode(mapOf(
         "app" to dump(userPreferences.rawStore),

@@ -123,6 +123,13 @@ fun DownloadsScreen(
         AnimatedVisibility(summary != null) {
             summary?.let { TransferStrip(it) }
         }
+        // Several at once (a playlist): one tap for all of them.
+        val going = downloads.orEmpty().count { it.status == DownloadStatus.RUNNING || it.status == DownloadStatus.QUEUED }
+        val stopped = downloads.orEmpty().count { it.status == DownloadStatus.PAUSED || it.status == DownloadStatus.FAILED }
+        if (going > 1 || stopped > 1) Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (going > 1) androidx.compose.material3.OutlinedButton(onClick = viewModel::pauseAll) { Text("Pause all ($going)") }
+            if (stopped > 1) androidx.compose.material3.OutlinedButton(onClick = viewModel::continueAll) { Text("Continue all ($stopped)") }
+        }
         if (downloads?.isNotEmpty() == true) {
             StorageCard(
                 storage = storage,

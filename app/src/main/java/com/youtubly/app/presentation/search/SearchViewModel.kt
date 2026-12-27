@@ -104,6 +104,8 @@ class SearchViewModel @Inject constructor(
     fun refresh() {
         val cur = _uiState.value as? SearchUiState.Success ?: return
         job?.cancel()
+        // loadingMore belongs to the request just cancelled: left on, it blocked endless scrolling when the refresh failed.
+        _uiState.value = cur.copy(loadingMore = false)
         job = viewModelScope.launch {
             _refreshing.value = true
             try {
